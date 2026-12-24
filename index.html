@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>拜科努尔 BAIKONUR (1979–1991)｜模拟经营</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 横竖屏自适应背景层：横屏 h.png / 竖屏 l.png -->
+  <div id="bg-backdrop" class="bg-backdrop" aria-hidden="true"></div>
+
+  <!-- 游戏开始界面 -->
+  <section id="start-screen" class="start-screen">
+    <div class="start-hero">
+      <div class="start-kicker">СССР · 拜科努尔航天发射中心 · 1979—1991</div>
+      <div class="start-title-wrap">
+        <img src="picture/title.png" alt="拜科努尔 BAIKONUR" class="start-title-img" />
+      </div>
+      <p class="start-tagline">
+        冷战末期苏联航天局模拟经营｜在预算萎缩、政治博弈与时代倒计时中走完 156 个月（1979–1991）
+      </p>
+      <div class="start-actions">
+        <button id="btn-start-game" class="btn-start-game" onclick="Game.enterGame()">
+          ★ 开始游戏 · 接管指挥台
+        </button>
+        <div class="start-sub-actions">
+          <button class="btn-start-sec" onclick="UI.openStampsModal()">
+            档案印章墙 (<span id="start-stamp-count">0</span>/7)
+          </button>
+          <button class="btn-start-sec" onclick="Tutorial.startFromTitle()">玩法引导</button>
+        </div>
+      </div>
+
+      <!-- 标题画面音频与短波电台系统 -->
+      <div id="start-radio-bar" class="start-radio-box" aria-label="标题画面音频控制台">
+        <div class="start-radio-top">
+          <div class="radio-brand">
+            <span class="radio-led js-radio-led"></span>
+            <span class="radio-station">拜科努尔短波电台 · 72.44 MHz</span>
+            <span class="radio-queue-info js-radio-queue">随机波段 1/22</span>
+          </div>
+          <span class="radio-time js-radio-time">00:00 / 00:00</span>
+        </div>
+        <div class="start-radio-track">
+          <span class="radio-label">当前曲目：</span>
+          <span class="radio-track-title js-radio-title">等待调频...</span>
+        </div>
+        <div class="start-radio-controls">
+          <button class="radio-btn radio-btn-primary js-radio-toggle" onclick="Radio.togglePlay()">▶ 播放</button>
+          <button class="radio-btn" onclick="Radio.nextTrack()">⏭ 换台</button>
+          <div class="radio-vol-wrap">
+            <button class="radio-btn radio-btn-icon js-radio-mute" onclick="Radio.toggleMute()" title="静音/取消静音">🔊</button>
+            <input class="radio-slider js-radio-slider" type="range" min="0" max="100" value="45" oninput="Radio.setVolume(this.value)" aria-label="电台音量" />
+            <span class="radio-vol-val js-radio-vol-val">45%</span>
+          </div>
+          <button class="radio-btn js-sfx-toggle" onclick="SFX.toggleMute()" title="按键音效开关">🔔 音效开</button>
+        </div>
+      </div>
+
+      <div class="start-footer-note">
+        竖屏自动切换火箭点火实景背景 · 横屏切换发射塔台全景背景
+      </div>
+    </div>
+  </section>
+
+  <!-- 游戏主指挥界面（点击开始后显示） -->
+  <div id="game-shell" class="game-shell hidden">
+  <!-- 顶部总局状态栏 -->
+  <header class="top-bar">
+    <div class="brand-block">
+      <div class="title-row">
+        <span class="red-star">★</span>
+        <h1>拜科努尔 <span class="sub-code">BAIKONUR · 1979—1991</span></h1>
+      </div>
+      <div class="era-line">
+        <span id="quarter-display" class="badge-date">1979 年 1 月（第 1 / 156 月）</span>
+        <span id="leader-era" class="badge-era">勃列日涅夫时期 · 停滞与惯性</span>
+      </div>
+    </div>
+
+    <div class="metrics-strip">
+      <div class="metric-box" title="体制内可自由调配的结余资金（单位：千万卢布/财政点数）。赤字达 -15 点将被强制免职清算。">
+        <div class="metric-label">机动财政资金</div>
+        <div class="metric-val" id="val-funds">10.0 <small>点</small></div>
+        <div class="metric-sub" id="sub-net-flow">固定净拨款: +1.8 /月</div>
+      </div>
+
+      <div class="metric-box" title="通过国际商业代工、国际宇航员合作、空间站材料实验与欧洲科研合作赚取的硬通货。可折现补充预算，或进口精密仪器提升工位可靠度。">
+        <div class="metric-label">创收外汇储备</div>
+        <div class="metric-val" id="val-forex">2.0 <small>点</small></div>
+        <div class="metric-sub" id="sub-sanction">外部环境: 缓和期正常</div>
+      </div>
+
+      <div class="metric-box" title="克里姆林宫与政治局对你的信任度（0–100）。归零即刻触发 ED1《直到大厦崩塌》。">
+        <div class="metric-label">政治局声望</div>
+        <div class="metric-val" id="val-prestige">60 <small>/100</small></div>
+        <div class="metric-bar"><div id="bar-prestige" class="fill-red" style="width:60%"></div></div>
+      </div>
+
+      <div class="metric-box" title="国防部与军工复合体评价（0–100）。过低(<30)将被军方克扣预算；极高并完成“剑龙”可导向 ED7《赤色天穹》。">
+        <div class="metric-label">军方好感度</div>
+        <div class="metric-val" id="val-military">50 <small>/100</small></div>
+        <div class="metric-sub" id="sub-mil-quota">本年军方指标: 0 / 2 次</div>
+      </div>
+
+      <div class="metric-box secret-box" title="1979–1982勃列日涅夫时期可通过挪用维护费、虚报科研进度或压下事故救急，但每一笔都会留在基层台账里……">
+        <div class="metric-label">内部暗账记录</div>
+        <div class="metric-val" id="val-debt">0 <small>笔</small></div>
+        <div class="metric-sub" id="sub-audit-state">监察状态: 惯性宽松</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-util" onclick="UI.openStampsModal()">档案印章墙 (<span id="stamp-count">0</span>/7)</button>
+      <button class="btn-util" onclick="Tutorial.start(true)">玩法引导 (H)</button>
+      <button class="btn-util" onclick="Game.backToTitle()">返回标题</button>
+      <button class="btn-util btn-danger-outline" onclick="Game.confirmRestart()">重开一局</button>
+    </div>
+  </header>
+
+  <!-- 拜科努尔短波电台播放器 -->
+  <section id="radio-bar" class="radio-bar" aria-label="拜科努尔短波电台">
+    <div class="radio-brand">
+      <span id="radio-led" class="radio-led js-radio-led"></span>
+      <span class="radio-station">拜科努尔短波电台 · 72.44 MHz</span>
+      <span id="radio-queue-info" class="radio-queue-info js-radio-queue">随机波段 1/22</span>
+    </div>
+    <div class="radio-now">
+      <span class="radio-label">正在播送：</span>
+      <span id="radio-track-title" class="radio-track-title js-radio-title">等待调频...</span>
+      <span id="radio-time" class="radio-time js-radio-time">00:00 / 00:00</span>
+    </div>
+    <div class="radio-controls">
+      <button id="btn-radio-toggle" class="radio-btn radio-btn-primary js-radio-toggle" onclick="Radio.togglePlay()">⏸ 暂停</button>
+      <button class="radio-btn" onclick="Radio.nextTrack()">⏭ 换台</button>
+      <div class="radio-vol-wrap">
+        <button id="btn-radio-mute" class="radio-btn radio-btn-icon js-radio-mute" onclick="Radio.toggleMute()" title="静音/取消静音">🔊</button>
+        <input id="radio-volume" class="radio-slider js-radio-slider" type="range" min="0" max="100" value="45" oninput="Radio.setVolume(this.value)" aria-label="电台音量" />
+        <span id="radio-vol-val" class="radio-vol-val js-radio-vol-val">45%</span>
+      </div>
+      <button id="btn-sfx-toggle" class="radio-btn js-sfx-toggle" onclick="SFX.toggleMute()" title="按键音效开关">🔔 音效开</button>
+    </div>
+  </section>
+
+  <!-- 政治限时指标 / 预警横幅 -->
+  <div id="alert-banner" class="alert-banner hidden"></div>
+
+  <!-- 侧边栏切换主工作区（左侧指挥导航 + 右侧三大版面：发射台 / 研发部 / 财务室） -->
+  <div class="app-workspace">
+    <!-- 左侧指挥侧边栏 -->
+    <aside class="side-nav" aria-label="部门切换导航">
+      <div class="side-nav-header">指挥部部门切换</div>
+      <nav class="dept-nav">
+        <button id="nav-btn-pad" class="dept-btn active" onclick="Game.switchView('pad')">
+          <div class="dept-btn-top">
+            <span class="dept-title">🚀 发射台</span>
+            <span id="badge-nav-pad" class="dept-badge">1号 82% · 200号 70%</span>
+          </div>
+          <div class="dept-sub">工位排期 · 航天员 · 空间站态势</div>
+        </button>
+
+        <button id="nav-btn-rd" class="dept-btn" onclick="Game.switchView('rd')">
+          <div class="dept-btn-top">
+            <span class="dept-title">🔬 研发部</span>
+            <span id="badge-nav-rd" class="dept-badge">在研 0/2 · 0/39</span>
+          </div>
+          <div class="dept-sub">四门类科技树 · 里程碑进度</div>
+        </button>
+
+        <button id="nav-btn-finance" class="dept-btn" onclick="Game.switchView('finance')">
+          <div class="dept-btn-top">
+            <span class="dept-title">📒 财务室</span>
+            <span id="badge-nav-finance" class="dept-badge">净 +1.8/月 · 暗账 0</span>
+          </div>
+          <div class="dept-sub">财政账本 · 外汇结汇 · 潜规则</div>
+        </button>
+      </nav>
+
+      <!-- 跨版面常驻回合推进区 -->
+      <div class="turn-commit-box">
+        <div class="commit-pad-summary" id="commit-pad-summary">
+          1号: 载人驻留 ｜ 200号: 待命
+        </div>
+        <div class="commit-preview" id="commit-preview">
+          本月发射+乘组: -3.0 点｜在研投入: -0.0 点
+        </div>
+        <label class="report-skip-opt">
+          <input type="checkbox" id="chk-smart-report" checked />
+          <span>仅在有发射、异常或年末时弹简报</span>
+        </label>
+        <button id="btn-next-turn" class="btn-commit" onclick="Game.endMonth()">
+          批准本月排期 · 推进至下一月 ▶
+        </button>
+      </div>
+
+      <!-- 常驻电传与任务日志 -->
+      <div class="panel log-panel">
+        <div class="panel-header">
+          <span>拜科努尔电传日志</span>
+        </div>
+        <div class="panel-body log-feed" id="log-feed">
+          <!-- 动态电传记录 -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主切换版面舞台 -->
+    <main class="workspace-stage">
+      <!-- 版面 1：发射台 -->
+      <section id="view-pad" class="dept-view">
+        <div class="panel">
+          <div class="panel-header">
+            <span>发射台 · 常规双工位排期</span>
+          </div>
+          <div class="panel-body pads-two-col">
+            <!-- 1号工位 -->
+            <div class="pad-card" id="pad1-card">
+              <div class="pad-header">
+                <div>
+                  <strong>1号工位 · 加加林发射台</strong>
+                  <span class="pad-sub">联盟号 / 进步号 / 暴风雪商业｜载人驻留·外交飞行·轻型载荷</span>
+                </div>
+                <div class="pad-rel" id="pad1-rel">可靠度: 82%</div>
+              </div>
+              <div id="pad1-lock-msg" class="pad-lock hidden"></div>
+              <div class="mission-selector" id="pad1-missions"></div>
+
+              <!-- 载人任务乘组排班子面板 -->
+              <div id="crew-assign-box" class="crew-assign-box hidden">
+                <div class="crew-assign-header">
+                  <span id="crew-seat-title">乘组排班 · 2人座</span>
+                  <button class="btn-mini" onclick="Game.autoAssignCrew()">一键推荐排班</button>
+                </div>
+                <div id="crew-synergy-preview" class="crew-preview"></div>
+              </div>
+            </div>
+
+            <!-- 200号重型工位 -->
+            <div class="pad-card" id="pad2-card">
+              <div class="pad-header">
+                <div>
+                  <strong>200号重型工位 · 质子/能源/NR综合体</strong>
+                  <span class="pad-sub">重型商单·空间站核心舱·行星探测·登月绕火</span>
+                </div>
+                <div class="pad-rel" id="pad2-rel">可靠度: 70%</div>
+              </div>
+              <div id="pad2-lock-msg" class="pad-lock hidden"></div>
+              <div class="mission-selector" id="pad2-missions"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 0号终极工程专属发射槽 -->
+        <div class="panel ult-slot-panel">
+          <div class="panel-header ult-panel-header">
+            <span>★ 0号终极工程专属发射槽</span>
+            <span id="ult-rel-hint" class="tag-hint">5大终极工程独立调度</span>
+          </div>
+          <div class="panel-body">
+            <div id="ult-lock-msg" class="pad-lock hidden"></div>
+            <div class="mission-selector ult-mission-selector" id="ult-missions"></div>
+          </div>
+        </div>
+
+        <div class="pad-bottom-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <span>航天员职能梯队池</span>
+              <span id="ship-cap-badge" class="tag-hint">当前容量: 2 人座</span>
+            </div>
+            <div class="panel-body">
+              <div class="cosmonaut-grid" id="cosmonaut-grid"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span>近地轨道空间站态势</span>
+              <span id="station-badge" class="tag-status tag-ok">在轨运行</span>
+            </div>
+            <div class="panel-body" id="station-panel"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 版面 2：研发部 -->
+      <section id="view-rd" class="dept-view hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <span>研发部 · 科技研发</span>
+            <span id="rd-slots-badge" class="tag-status">在研槽位: 0 / 2</span>
+          </div>
+          <div class="tech-toolbar">
+            <div class="tech-tabs" id="tech-tabs"></div>
+          </div>
+          <div class="panel-body tech-panel-body rd-full-body" id="tech-tree-container"></div>
+        </div>
+
+        <!-- 研发部独立科技树战略全景地图模块 -->
+        <div class="panel rd-map-panel" id="rd-map-panel">
+          <div class="panel-header">
+            <span>科技树全景战略地图</span>
+            <div class="rd-map-controls">
+              <button class="btn-mini" onclick="TechMap.zoomBy(-0.12)" title="缩小">－</button>
+              <span id="rd-map-zoom-label" class="rd-zoom-label">85%</span>
+              <button class="btn-mini" onclick="TechMap.zoomBy(0.12)" title="放大">＋</button>
+              <button class="btn-mini" onclick="TechMap.fitView()">适应窗口</button>
+              <button class="btn-mini" onclick="TechMap.resetView()">100%</button>
+              <button class="btn-mini btn-tech-map" id="btn-map-expand" onclick="TechMap.toggleFullscreen()">⛶ 展开大图</button>
+            </div>
+          </div>
+          <div id="rd-map-viewport" class="rd-map-viewport">
+            <div id="rd-map-sizer" class="rd-map-sizer">
+              <div id="rd-map-stage" class="rd-map-stage">
+                <div class="rd-lane-bg lane-biz"><span>太空商业 (6)</span></div>
+                <div class="rd-lane-bg lane-base"><span>基础技术 · 工艺 / 动力 / 飞船 / 空间站 / 登月 / 火星 / 星阶 (21)</span></div>
+                <div class="rd-lane-bg lane-deep"><span>深空探索 (6)</span></div>
+                <div class="rd-lane-bg lane-mil"><span>军事航天 (6)</span></div>
+                <svg id="rd-map-svg" class="rd-map-svg" width="1700" height="1500"></svg>
+                <div id="rd-map-nodes" class="rd-map-nodes"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>重大里程碑与平行历史目标</span>
+          </div>
+          <div class="panel-body" id="milestones-panel"></div>
+        </div>
+      </section>
+
+      <!-- 版面 3：财务室 -->
+      <section id="view-finance" class="dept-view hidden">
+        <div class="finance-layout">
+          <!-- 月度预算分配统计（与档案面板统一风格） -->
+          <div class="panel finance-chart-panel">
+            <div class="panel-header">
+              <span>月度预算与收支扇区图</span>
+              <span class="finance-header-tags">
+                <span id="finance-period-tag" class="tag-hint">1979.01</span>
+                <span id="finance-status-flag" class="tag-status tag-ok">本月盈余</span>
+              </span>
+            </div>
+            <div class="panel-body">
+              <div class="finance-chart-grid">
+                <div class="finance-pie-box">
+                  <svg id="finance-pie-svg" viewBox="0 0 220 220" class="finance-pie-svg" aria-label="月度预算饼图"></svg>
+                  <div class="finance-pie-caption">本月资源分配扇区占比</div>
+                </div>
+                <div class="finance-readout-box">
+                  <div class="finance-section-title">预算扇区明细</div>
+                  <div id="finance-legend-list" class="finance-legend-list"></div>
+                  <div id="finance-summary-line" class="ledger-note finance-summary-line"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="finance-right-col">
+            <div class="panel">
+              <div class="panel-header">
+                <span>月度财政配额拆解</span>
+                <span class="tag-hint">每月自动结算</span>
+              </div>
+              <div class="panel-body">
+                <table class="ledger-table" id="ledger-table"></table>
+                <div class="ledger-note" id="ledger-note">
+                  固定配额扣除后为可用资金；后期通胀与军政变动将动态调整收支系数。
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <span>总局调拨与“隐藏账本”潜规则</span>
+                <span id="hidden-ledger-tag" class="tag-hint">体制潜规则可用</span>
+              </div>
+              <div class="panel-body action-list" id="bureau-actions"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  </div>
+
+  <!-- 交互式高亮聚光灯玩法引导浮层 -->
+  <div id="tour-overlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+    <div class="tour-backdrop-catcher"></div>
+    <div id="tour-spotlight" class="tour-spotlight"></div>
+    <div id="tour-arrow" class="tour-arrow" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="46" height="46">
+        <defs>
+          <linearGradient id="tourArrowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffd56b" />
+            <stop offset="100%" stop-color="#e87a14" />
+          </linearGradient>
+        </defs>
+        <path d="M18 4 H30 V24 H40 L24 44 L8 24 H18 Z" fill="url(#tourArrowGrad)" stroke="#3d2204" stroke-width="2.5" stroke-linejoin="round" />
+      </svg>
+    </div>
+    <div id="tour-card" class="tour-card">
+      <div class="tour-card-head">
+        <span id="tour-step-badge" class="tour-step-badge">第 1 / 8 步</span>
+        <span class="tour-shortcut-hint">←/→ 翻页 · Space 下一步 · Esc 跳过 · H 重开</span>
+      </div>
+      <h3 id="tour-title" class="tour-title">引导标题</h3>
+      <div id="tour-body" class="tour-body"></div>
+      <div class="tour-card-foot">
+        <button id="btn-tour-skip" class="btn-util" onclick="Tutorial.skip()">跳过 (Esc)</button>
+        <div class="tour-nav-btns">
+          <button id="btn-tour-prev" class="btn-util" onclick="Tutorial.prev()">← 上一步</button>
+          <button id="btn-tour-next" class="btn-primary" onclick="Tutorial.next()">下一步 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 红头文件 / 克里姆林宫政治事件弹窗 -->
+  <div id="event-modal" class="modal-backdrop hidden">
+    <div class="modal-card red-header-doc">
+      <div class="doc-top-stamp" id="event-doc-header">【绝密 · 克里姆林宫直通电传】</div>
+      <div class="doc-meta">
+        <span id="event-date">1979 年 4 月</span>
+        <span id="event-code">电报编号：КПСС-79-04</span>
+      </div>
+      <h2 id="event-title">事件标题</h2>
+      <div id="event-history" class="doc-history"></div>
+      <div id="event-desc" class="doc-desc"></div>
+      <div id="event-choices" class="doc-choices"></div>
+    </div>
+  </div>
+
+  <!-- 月度发射结算快报弹窗 -->
+  <div id="report-modal" class="modal-backdrop hidden">
+    <div class="modal-card report-doc">
+      <div class="doc-top-stamp report-stamp" id="report-header">【拜科努尔飞行控制中心 · 月度简报】</div>
+      <h3 id="report-title">1979 年 1 月结算报告</h3>
+      <div id="report-body" class="report-body"></div>
+      <div class="modal-footer">
+        <button class="btn-primary" onclick="UI.closeReportModal()">阅毕存档 · 继续工作</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结局解密档案弹窗 -->
+  <div id="ending-modal" class="modal-backdrop hidden">
+    <div class="modal-card ending-doc">
+      <div class="doc-top-stamp" id="ending-classification">【1991 年末 · 解密档案卷宗】</div>
+      <div class="ending-title-row">
+        <div>
+          <div class="ending-kicker" id="ending-kicker">ED1 / 7</div>
+          <h2 id="ending-title">结局标题</h2>
+        </div>
+        <div class="ending-stamp-seal" id="ending-seal">★ 印章</div>
+      </div>
+      <div class="ending-body-layout">
+        <figure class="ending-photo-frame">
+          <img id="ending-img" class="ending-img" src="" alt="结局档案影像" />
+          <figcaption id="ending-photo-caption" class="ending-photo-caption"></figcaption>
+        </figure>
+        <div class="ending-text-col">
+          <div id="ending-source" class="ending-source"></div>
+          <div id="ending-prose" class="ending-prose"></div>
+          <div id="ending-eval" class="ending-eval"></div>
+        </div>
+      </div>
+      <div id="ending-stats" class="ending-stats"></div>
+      <div class="modal-footer">
+        <button class="btn-util" onclick="UI.openStampsModal()">查看档案印章墙</button>
+        <button class="btn-primary" onclick="Game.startNewGame()">重返 1979 年 1 月 · 尝试另一条历史岔路</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 完整4门类科技树全景弹窗 -->
+  <div id="techtree-modal" class="modal-backdrop hidden">
+    <div class="modal-card xwide-doc">
+      <div class="doc-top-stamp">【拜科努尔总设计师局 · 1979—1991 四门类科技树全景图（39 节点）】</div>
+      <p class="stamps-intro">
+        科技树分为<strong>基础技术</strong>、<strong>太空商业</strong>、<strong>深空探索</strong>与<strong>军事航天</strong>四大门类。部分高阶节点存在跨门类前置及指定飞行任务前置，点击任意解锁节点可直接立项或暂停研发（最多同时推进 2 项）：
+      </p>
+      <div id="techtree-full-grid" class="techtree-full-grid"></div>
+      <div class="modal-footer">
+        <button class="btn-primary" onclick="UI.closeTechTreeModal()">返回指挥台</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可解锁的 7 结局档案印章墙弹窗 -->
+  <div id="stamps-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide-doc">
+      <div class="doc-top-stamp">【苏联航天总局 · 历史岔路档案印章墙（1979—1991）】</div>
+      <p class="stamps-intro">
+        单局流程横跨 1979 年 1 月 — 1991 年 12 月（共 156 个月）。不同路线抉择、科技终极工程与财政纪律，会将拜科努尔推向 7 种截然不同的历史结局：
+      </p>
+      <div id="stamps-grid" class="stamps-grid"></div>
+      <div class="modal-footer">
+        <button class="btn-util btn-danger-outline" onclick="UI.clearStamps()">清空印章记录</button>
+        <button class="btn-primary" onclick="UI.closeStampsModal()">关闭卷宗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 游戏设计机制对照说明弹窗 -->
+  <div id="guide-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide-doc">
+      <div class="doc-top-stamp">【《拜科努尔 1979–1991》核心机制说明】</div>
+      <div class="guide-content">
+        <h4>1. 十三年风云（1979–1991 · 156 个月）与财政压迫</h4>
+        <p>游戏横跨勃列日涅夫停滞晚期、安德罗波夫审计风暴、契尔年科短暂回潮、戈尔巴乔夫改革（1986 切尔诺贝利大抽血 + 峰会缓和）直至 1989 东欧剧变卢布贬值与 1991 解体。前期靠预算活钱运转，后期必须依靠商业创收、外交合作或高阶工艺减耗才能撑住庞大的研发体系。</p>
+        <h4>2. 四门类 39 节点科技树与 5 大终极路线</h4>
+        <p><strong>基础技术</strong>提供工艺改良、发动机升级、联盟-T/暴风雪乘组扩容与“礼炮7→和平→胜利”空间站序列，最终通向<strong>ED4《人类的又一大步》（载人登火）</strong>与<strong>ED5《让巴别塔不再遗憾》（太空电梯）</strong>；<strong>太空商业</strong>通向<strong>ED3《星星与黄金》</strong>；<strong>深空探索</strong>经金星、火日、土星、天王星、海王星通向<strong>ED6《探索有始无终》</strong>；<strong>军事航天</strong>虽给丰厚补贴，但“极地五号”会导致商业运载彻底停摆，“渔夫”将导致外汇兑换不可用，最终通向<strong>ED7《赤色天穹》</strong>。</p>
+        <h4>3. 工位风险、特殊危机与政治红线</h4>
+        <p>1983 年 9 月“联盟 T-10-1 发射台火灾”会检验你对 1 号工位逃逸系统的维护水平（可靠度 ≥72% 方可化险为夷）；1985 年 2 月“礼炮-7 号失联冻结”需老派试飞员硬核盲接抢修。任何时候破产、声望归零或暗账东窗事发都将提前落入<strong>ED1《直到大厦崩塌》</strong>。</p>
+        <h4>4. “隐藏账本”与 1982 年 11 月审计转折</h4>
+        <p>在 1979.01–1982.10 勃列日涅夫时期可挪用维护费、虚报进度或粉饰报表救急，但会埋下隐藏故障率并记入暗账。1982 年 11 月安德罗波夫上台后永久废除潜规则并展开特别审计——清白者获永久研发效率 +20%，累计暗账 ≥3 笔将直接撤职！</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" onclick="UI.closeGuideModal()">回到指挥台</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
