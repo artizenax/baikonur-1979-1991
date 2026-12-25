@@ -6,6 +6,20 @@ const RADIO_VOL_STORAGE_KEY = "baikonur_radio_volume_v1";
 const SFX_MUTE_STORAGE_KEY = "baikonur_sfx_muted_v1";
 const TUTORIAL_SEEN_KEY = "baikonur_tutorial_seen_v1";
 
+// 货币格式化（内部 1.0 = 100 万卢布；1.0 外汇 = 100 万美元）
+const fmtRub = (v, withUnit = true, signed = false) => {
+  const n = Math.round((Number(v) || 0) * 100);
+  const abs = Math.abs(n);
+  const prefix = n < 0 ? "-" : signed && n > 0 ? "+" : "";
+  return `${prefix}${abs}${withUnit ? " 万卢布" : "万"}`;
+};
+const fmtUsd = (v, withUnit = true, signed = false) => {
+  const n = Math.round((Number(v) || 0) * 100);
+  const abs = Math.abs(n);
+  const prefix = n < 0 ? "-" : signed && n > 0 ? "+" : "";
+  return `${prefix}${abs}${withUnit ? " 万美元" : "万"}`;
+};
+
 // 按键音效系统：buttonL（主菜单/推进回合等大按钮）与 buttonS（项目/科技树等小按钮）
 const SFX = {
   pools: { L: [], S: [] },
@@ -364,7 +378,7 @@ const Game = {
       military: 50,
 
       // 财政与外部规则修正
-      nominalQuota: 8.5,
+      nominalQuota: 9.2,
       baseUpkeep: 4.2,
       mandatoryLevy: 2.5,
       inflationExtra: 0.0,
@@ -451,7 +465,7 @@ const Game = {
       logs: []
     };
 
-    this.addLog("1979.01", "你接管拜科努尔发射场，开启 1979–1991 十三年征程。开局每月自由活钱仅 1.8 点。", "pol");
+    this.addLog("1979.01", "你接管拜科努尔发射场，开启 1979–1991 十三年征程。开局每月自由活钱约 250 万卢布。", "pol");
     this.addLog("1979.01", "建议先研发基础技术【工艺改良 1】与【联盟飞船换代】，并可点击右侧“全景科技树图”规划通往 5 大终极结局的路线。", "good");
 
     UI.hideAllModals();
@@ -513,11 +527,11 @@ const Game = {
     let extraBonuses = 0;
 
     // 军事航天固定补贴（1989阿富汗撤军后减半）
-    if (t.M_RECON) extraBonuses += 0.7 * milScale;
-    if (t.M_POLYUS1) extraBonuses += 0.8 * milScale;
-    if (t.M_POLYUS5) extraBonuses += 1.0 * milScale;
-    if (t.M_FISHER) extraBonuses += 1.2 * milScale;
-    if (s.sdiFullAccepted) extraBonuses += 1.2 * milScale;
+    if (t.M_RECON) extraBonuses += 0.9 * milScale;
+    if (t.M_POLYUS1) extraBonuses += 1.0 * milScale;
+    if (t.M_POLYUS5) extraBonuses += 1.2 * milScale;
+    if (t.M_FISHER) extraBonuses += 1.5 * milScale;
+    if (s.sdiFullAccepted) extraBonuses += 1.4 * milScale;
 
     // 深空探索科研附加拨款
     if (ms.veneraDone) extraBonuses += 0.4;
@@ -527,7 +541,7 @@ const Game = {
     if (ms.neptuneDone) extraBonuses += 0.5;
 
     // 军方关系好坏对预算的影响
-    if (s.military >= 75) extraBonuses += 0.4 * milScale;
+    if (s.military >= 75) extraBonuses += 0.6 * milScale;
     else if (s.military < 30) extraBonuses -= 1.5;
 
     let totalIn = +(baseQuota + extraBonuses).toFixed(1);
@@ -732,14 +746,14 @@ const Game = {
       if (s.forexBlocked || s.forex < 2.0) return;
       s.forex = +(s.forex - 2.0).toFixed(1);
       s.funds = +(s.funds + 4.5).toFixed(1);
-      this.addLog(ym, "外汇结汇：动用 2.0 点外汇折换 +4.5 点机动资金。", "good");
+      this.addLog(ym, "外汇结汇：动用 200 万美元外汇折换 +450 万卢布机动资金。", "good");
     } else if (actionId === "forex_upgrade_pads") {
       if (s.forexBlocked || s.forex < 3.0 || s.usedForexActionThisM) return;
       s.forex = +(s.forex - 3.0).toFixed(1);
       s.pads.pad1.rel = Math.min(95, s.pads.pad1.rel + 7);
       s.pads.pad2.rel = Math.min(92, s.pads.pad2.rel + 9);
       s.usedForexActionThisM = true;
-      this.addLog(ym, "进口精密阀门与测试仪：消耗 3.0 外汇，1号/200号工位可靠度回升。", "good");
+      this.addLog(ym, "进口精密阀门与测试仪：消耗 300 万美元外汇，1号/200号工位可靠度回升。", "good");
     } else if (actionId === "skim_maint") {
       if (s.andropovEra || s.usedHiddenThisM) return;
       s.funds = +(s.funds + 2.2).toFixed(1);
@@ -748,7 +762,7 @@ const Game = {
       s.darkLedger += 1;
       s.hiddenDefect += 4;
       s.usedHiddenThisM = true;
-      this.addLog(ym, "【暗账】挪用发射台维护费 +2.2 点资金救急，工位隐患悄然升高(+4%)。", "bad");
+      this.addLog(ym, "【暗账】挪用发射台维护费 +220 万卢布救急，工位隐患悄然升高(+4%)。", "bad");
     } else if (actionId === "fudge_rd") {
       if (s.andropovEra || s.usedHiddenThisM || s.activeTechs.length === 0) return;
       const tid = s.activeTechs[0];
@@ -848,7 +862,7 @@ const Game = {
 
     reportItems.push({
       good: fiscal.fixedNet >= 0,
-      text: `月度财政结算：名义拨款及补贴 +${fiscal.totalIn}，固定维持与军政摊派 -${(fiscal.upkeep + fiscal.levy).toFixed(1)}，科研与发射开销 -${(fiscal.rdBurn + fiscal.crewCost + fiscal.launchCost).toFixed(1)}。结余资金变为 ${s.funds} 点。`
+      text: `月度财政结算：名义拨款及补贴 ${fmtRub(fiscal.totalIn, true, true)}，固定维持与军政摊派 -${fmtRub(fiscal.upkeep + fiscal.levy)}，科研与发射开销 -${fmtRub(fiscal.rdBurn + fiscal.crewCost + fiscal.launchCost)}。结余资金变为 ${fmtRub(s.funds)}。`
     });
 
     // 2. 推进科技进度
@@ -927,7 +941,7 @@ const Game = {
         s.funds = +(s.funds - 3.5).toFixed(1);
         reportItems.push({
           good: false,
-          text: `${ym.year} 年度国防部指标未达标（${s.milQuotaDoneThisYear}/${s.milQuotaTarget}）！军方扣款 -3.5，好感 -16，政治局声望 -9！`
+          text: `${ym.year} 年度国防部指标未达标（${s.milQuotaDoneThisYear}/${s.milQuotaTarget}）！军方扣款 -350 万卢布，好感 -16，政治局声望 -9！`
         });
       } else {
         s.military = Math.min(100, s.military + 4);
@@ -1007,7 +1021,7 @@ const Game = {
     const smartSkip = smartChk && smartChk.checked && !hadLaunchOrMaint && !notableIssue && !techJustFinished;
 
     if (smartSkip) {
-      this.addLog(ym.label, `平稳度过（双工位待命），结余资金 ${s.funds.toFixed(1)} 点。`, "normal");
+      this.addLog(ym.label, `平稳度过（双工位待命），结余资金 ${fmtRub(s.funds)}。`, "normal");
       UI.renderAll();
       this.checkAndTriggerMonthEvent();
     } else {
@@ -1022,14 +1036,14 @@ const Game = {
     const s = this.state;
     if (s.forex >= amount) {
       s.forex = +(s.forex - amount).toFixed(1);
-      return `违约赔付外汇 ${amount.toFixed(1)} 点`;
+      return `违约赔付外汇 ${fmtUsd(amount)}`;
     }
     const paidFx = s.forex;
     const shortfall = +(amount - paidFx).toFixed(1);
     const fundsHit = +(shortfall * 2.0).toFixed(1);
     s.forex = 0;
     s.funds = +(s.funds - fundsHit).toFixed(1);
-    return `外汇耗尽（赔付 ${paidFx.toFixed(1)} 外汇），不足部分按2倍折抵机动资金 -${fundsHit} 点`;
+    return `外汇耗尽（赔付 ${fmtUsd(paidFx)}），不足部分按2倍折抵机动资金 -${fmtRub(fundsHit)}`;
   },
 
   getCommercialMultiplier() {
@@ -1113,7 +1127,7 @@ const Game = {
           s.olympicsGoalActive = false;
           prestGain *= 2;
           s.funds = +(s.funds + 4.0).toFixed(1);
-          this.addLog(ym.label, "莫斯科奥运会献礼任务圆满对接！声望翻倍并获额外奖金 +4.0！", "good");
+          this.addLog(ym.label, "莫斯科奥运会献礼任务圆满对接！声望翻倍并获额外奖金 +400 万卢布！", "good");
         }
 
         fxGain = +fxGain.toFixed(1);
@@ -1121,9 +1135,9 @@ const Game = {
         s.forex = +(s.forex + fxGain).toFixed(1);
         reportItems.push({
           good: true,
-          text: `1号工位【${m.name}】对接成功（${successProb.toFixed(0)}%概率）！声望 +${prestGain}${fxGain > 0 ? `，外汇 +${fxGain}` : ""}。`
+          text: `1号工位【${m.name}】对接成功（${successProb.toFixed(0)}%概率）！声望 +${prestGain}${fxGain > 0 ? `，外汇 +${fmtUsd(fxGain)}` : ""}。`
         });
-        this.addLog(ym.label, `载人对接成功，声望 +${prestGain}${fxGain > 0 ? `，外汇 +${fxGain}` : ""}。`, "good");
+        this.addLog(ym.label, `载人对接成功，声望 +${prestGain}${fxGain > 0 ? `，外汇 +${fmtUsd(fxGain)}` : ""}。`, "good");
       } else if (mid === "p1_progress") {
         if (!s.station.deorbited) {
           s.station.health = Math.min(100, s.station.health + 22);
@@ -1134,17 +1148,17 @@ const Game = {
         s.milQuotaDoneThisYear += 1;
         s.totalMilLaunches += 1;
         s.military = Math.min(100, s.military + 6);
-        const bonus = s.techDone.M_RECON ? 1.4 : 0.8;
+        const bonus = s.techDone.M_RECON ? 1.8 : 1.1;
         s.funds = +(s.funds + bonus).toFixed(1);
-        reportItems.push({ good: true, text: `军用侦察卫星入轨成功！军方好感 +6，国防部补贴 +${bonus} 点。` });
-        this.addLog(ym.label, `完成军用卫星发射，国防补贴 +${bonus} 点。`, "good");
+        reportItems.push({ good: true, text: `军用侦察卫星入轨成功！军方好感 +6，国防部补贴 +${fmtRub(bonus)}。` });
+        this.addLog(ym.label, `完成军用卫星发射，国防补贴 +${fmtRub(bonus)}。`, "good");
       } else if (mid === "p1_biz_light" || mid === "p1_shuttle_biz") {
         s.totalBizLaunches += 1;
         let baseFx = mid === "p1_shuttle_biz" ? 3.2 : 1.5;
         let fx = +(baseFx * this.getCommercialMultiplier()).toFixed(1);
         s.forex = +(s.forex + fx).toFixed(1);
-        reportItems.push({ good: true, text: `1号工位【${m.name}】发射成功！净赚创收外汇 +${fx} 点。` });
-        this.addLog(ym.label, `1号工位商业发射成功，外汇 +${fx}。`, "good");
+        reportItems.push({ good: true, text: `1号工位【${m.name}】发射成功！净赚创收外汇 +${fmtUsd(fx)}。` });
+        this.addLog(ym.label, `1号工位商业发射成功，外汇 +${fmtUsd(fx)}。`, "good");
       }
     } else {
       s.launchFailures += 1;
@@ -1172,9 +1186,9 @@ const Game = {
           pad.lockMonths = 3;
           reportItems.push({
             good: false,
-            text: `重大事故！1号工位载人任务发射失败！声望 -${pLoss}，事故调查罚款 -3.0，工位停飞整顿 3 个月！`
+            text: `重大事故！1号工位载人任务发射失败！声望 -${pLoss}，事故调查罚款 -300 万卢布，工位停飞整顿 3 个月！`
           });
-          this.addLog(ym.label, `1号工位载人发射重大事故！声望 -${pLoss}，罚款 -3.0，封锁 3 月。`, "bad");
+          this.addLog(ym.label, `1号工位载人发射重大事故！声望 -${pLoss}，罚款 -300 万卢布，封锁 3 月。`, "bad");
         }
       } else if (m.isCommercial) {
         const payText = this.applyForexPenalty(3.0);
@@ -1189,7 +1203,7 @@ const Game = {
         const pLoss = Math.round(8 * penaltyMult);
         s.prestige = Math.max(0, s.prestige - pLoss);
         pad.lockMonths = 2;
-        reportItems.push({ good: false, text: `1号工位【${m.name}】运载故障坠毁！罚款 -2.0，军方 -10，声望 -${pLoss}，封锁 2 个月。` });
+        reportItems.push({ good: false, text: `1号工位【${m.name}】运载故障坠毁！罚款 -200 万卢布，军方 -10，声望 -${pLoss}，封锁 2 个月。` });
       }
     }
   },
@@ -1241,8 +1255,8 @@ const Game = {
         if (s.techDone.B_SIGMA) baseFx += 0.8;
         let fx = +(baseFx * this.getCommercialMultiplier()).toFixed(1);
         s.forex = +(s.forex + fx).toFixed(1);
-        reportItems.push({ good: true, text: `质子重型商业载荷精准入轨！入账创收外汇 +${fx} 点。` });
-        this.addLog(ym.label, `200号工位商业重型单成功，外汇 +${fx}。`, "good");
+        reportItems.push({ good: true, text: `质子重型商业载荷精准入轨！入账创收外汇 +${fmtUsd(fx)}。` });
+        this.addLog(ym.label, `200号工位商业重型单成功，外汇 +${fmtUsd(fx)}。`, "good");
       } else if (mid === "p2_salyut7") {
         s.milestones.salyut7Deployed = true;
         s.station.name = "礼炮 7 号（Salyut-7）";
@@ -1285,35 +1299,35 @@ const Game = {
         s.totalSciLaunches += 1;
         s.prestige = Math.min(100, s.prestige + 10);
         pad.selectedMission = "p2_standby";
-        reportItems.push({ good: true, text: "【深空里程碑】金星-13/14传回地狱行星彩色全景照！声望 +10，科研拨款 +0.4/月。" });
+        reportItems.push({ good: true, text: "【深空里程碑】金星-13/14传回地狱行星彩色全景照！声望 +10，科研拨款 +40 万卢布/月。" });
         this.addLog(ym.label, "金星表面全景传图成功！科研拨款永久提升。", "good");
       } else if (mid === "p2_mars_sun") {
         s.milestones.deepProbeDone = true;
         s.totalSciLaunches += 1;
         s.prestige = Math.min(100, s.prestige + 12);
         pad.selectedMission = "p2_standby";
-        reportItems.push({ good: true, text: "【深空里程碑】火星轨道器与绕日太阳探测器进入转移轨道！声望 +12，科研拨款 +0.4/月。" });
+        reportItems.push({ good: true, text: "【深空里程碑】火星轨道器与绕日太阳探测器进入转移轨道！声望 +12，科研拨款 +40 万卢布/月。" });
         this.addLog(ym.label, "火星轨道器/绕日探测器升空！解锁后续载人绕火与海燕前置。", "good");
       } else if (mid === "p2_saturn") {
         s.milestones.saturnDone = true;
         s.totalSciLaunches += 1;
         s.prestige = Math.min(100, s.prestige + 12);
         pad.selectedMission = "p2_standby";
-        reportItems.push({ good: true, text: "【深空里程碑】“土星”探测器发回壮丽的土星环近景照片！声望 +12，科研拨款 +0.4/月。" });
+        reportItems.push({ good: true, text: "【深空里程碑】“土星”探测器发回壮丽的土星环近景照片！声望 +12，科研拨款 +40 万卢布/月。" });
         this.addLog(ym.label, "土星深空探测任务成功！", "good");
       } else if (mid === "p2_uranus") {
         s.milestones.uranusDone = true;
         s.totalSciLaunches += 1;
         s.prestige = Math.min(100, s.prestige + 14);
         pad.selectedMission = "p2_standby";
-        reportItems.push({ good: true, text: "【深空里程碑】“天王星”冰巨星探测器飞掠目标传回珍贵数据！声望 +14，科研拨款 +0.5/月。" });
+        reportItems.push({ good: true, text: "【深空里程碑】“天王星”冰巨星探测器飞掠目标传回珍贵数据！声望 +14，科研拨款 +50 万卢布/月。" });
         this.addLog(ym.label, "天王星深空探测任务成功！", "good");
       } else if (mid === "p2_neptune") {
         s.milestones.neptuneDone = true;
         s.totalSciLaunches += 1;
         s.prestige = Math.min(100, s.prestige + 16);
         pad.selectedMission = "p2_standby";
-        reportItems.push({ good: true, text: "【深空里程碑】“海王星”探测器抵达太阳系边缘！声望 +16，科研拨款 +0.5/月。" });
+        reportItems.push({ good: true, text: "【深空里程碑】“海王星”探测器抵达太阳系边缘！声望 +16，科研拨款 +50 万卢布/月。" });
         this.addLog(ym.label, "海王星深空探测任务成功！", "good");
       } else if (mid === "p2_moon") {
         s.milestones.moonDone = true;
@@ -1332,8 +1346,8 @@ const Game = {
         s.milQuotaDoneThisYear += 1;
         s.military = Math.min(100, s.military + 10);
         s.sanctionLevel = Math.max(s.sanctionLevel, 2);
-        s.funds = +(s.funds + 2.0).toFixed(1);
-        reportItems.push({ good: true, text: "反卫星拦截实弹测试命中！军方好感 +10、补贴 +2.0，但西方立即加码制裁。" });
+        s.funds = +(s.funds + 2.5).toFixed(1);
+        reportItems.push({ good: true, text: "反卫星拦截实弹测试命中！军方好感 +10、补贴 +250 万卢布，但西方立即加码制裁。" });
         this.addLog(ym.label, "反卫星测试成功，军方大悦但西方制裁升级。", "pol");
       } else if (mid === "p2_ult_belobog") {
         reportItems.push({ good: true, text: "【终极胜利】“贝洛伯格”号商业空天飞机划破大气层圆满首航！全球商业订单雪片般飞向拜科努尔！" });
@@ -1368,8 +1382,8 @@ const Game = {
         this.addLog(ym.label, `200号商业任务失败：${payText}，封锁 3 月。`, "bad");
       } else {
         s.funds = +(s.funds - 3.5).toFixed(1);
-        reportItems.push({ good: false, text: `200号重型工位【${m.name}】推进故障坠毁（${successProb.toFixed(0)}%概率）！事故罚款 -3.5，声望 -${pLoss}，工位停飞抢修 3 个月！` });
-        this.addLog(ym.label, `200号工位任务【${m.name}】坠毁！罚款 -3.5，声望 -${pLoss}，封锁 3 月。`, "bad");
+        reportItems.push({ good: false, text: `200号重型工位【${m.name}】推进故障坠毁（${successProb.toFixed(0)}%概率）！事故罚款 -350 万卢布，声望 -${pLoss}，工位停飞抢修 3 个月！` });
+        this.addLog(ym.label, `200号工位任务【${m.name}】坠毁！罚款 -350 万卢布，声望 -${pLoss}，封锁 3 月。`, "bad");
       }
     }
     return null;
@@ -1434,7 +1448,7 @@ const Game = {
         reportItems.push({ good: false, text: `终极工程【${m.name}】试飞失败！${payText}，声望 -${pLoss}，终极槽冷却 2 个月。` });
       } else {
         s.funds = +(s.funds - 4.0).toFixed(1);
-        reportItems.push({ good: false, text: `终极工程【${m.name}】发射遭遇故障（${successProb.toFixed(0)}%概率）！罚款 -4.0，声望 -${pLoss}，终极槽冷却 2 个月。` });
+        reportItems.push({ good: false, text: `终极工程【${m.name}】发射遭遇故障（${successProb.toFixed(0)}%概率）！罚款 -400 万卢布，声望 -${pLoss}，终极槽冷却 2 个月。` });
       }
       this.addLog(ym.label, `终极工程【${m.name}】遗憾失利，声望 -${pLoss}。`, "bad");
     }
@@ -1515,7 +1529,7 @@ const Game = {
       choices: [
         {
           title: "A. 顺应国防部要求，承接军方扩张配额",
-          effect: "西方制裁启动（商业外汇 -20%）；军方好感 +12，立即获拨 +5.0 点，年度军方指标升至 2 次/年。",
+          effect: "西方制裁启动（商业外汇 -20%）；军方好感 +12，立即获拨 +500 万卢布，年度军方指标升至 2 次/年。",
           apply: (s) => {
             s.sanctionLevel = Math.max(s.sanctionLevel, 1);
             s.military = Math.min(100, s.military + 12);
@@ -1577,7 +1591,7 @@ const Game = {
       code: "ЦК-80-07",
       title: "莫斯科奥运会开幕：政治献礼窗口",
       history: "1980 年 7 月莫斯科夏季奥运会开幕（遭西方抵制），苏共中央急需从太空传来振奋人心的国际合作捷报。",
-      desc: "在 7–8 月奥运窗口期内，若 1 号工位成功完成 1 次“空间站载人驻留”（带国际宇航员更佳），声望翻倍并获额外奖金 +4.0 点；若 8 月底仍未完成，明年起拨款基数 -12%！",
+      desc: "在 7–8 月奥运窗口期内，若 1 号工位成功完成 1 次“空间站载人驻留”（带国际宇航员更佳），声望翻倍并获额外奖金 +400 万卢布；若 8 月底仍未完成，明年起拨款基数 -12%！",
       choices: [
         {
           title: "遵照指示：立即在 1 号工位调度奥运献礼载人飞行",
@@ -1603,7 +1617,7 @@ const Game = {
       choices: [
         {
           title: "A. 顺应高层意志：注入专项攻关加速能源/暴风雪基础链",
-          effect: "声望 +6；为当前未完成的【能源号】或【暴风雪号】或【工艺改良2】追加 +2.0 月进度（资金 -2.0）。",
+          effect: "声望 +6；为当前未完成的【能源号】或【暴风雪号】或【工艺改良2】追加 +2.0 月进度（资金 -200 万卢布）。",
           apply: (s) => {
             s.prestige = Math.min(100, s.prestige + 6);
             s.funds = +(s.funds - 2.0).toFixed(1);
@@ -1649,8 +1663,8 @@ const Game = {
         {
           title: done ? "巩固深空测控成果，领取科研表彰" : "A. 调拨小额预研经费支持【金星大气与耐高温着陆器】",
           effect: done
-            ? "政治声望 +5，外汇 +1.0。"
-            : "花费资金 -1.0，为【金星大气与耐高温着陆器】直接加速 +2.0 月（若已解锁可直接去200号台发射）。",
+            ? "政治声望 +5，外汇 +100 万美元。"
+            : "花费资金 -100 万卢布，为【金星大气与耐高温着陆器】直接加速 +2.0 月（若已解锁可直接去200号台发射）。",
           apply: (s) => {
             if (done) {
               s.prestige = Math.min(100, s.prestige + 5);
@@ -1692,12 +1706,12 @@ const Game = {
         {
           title: hasS7 ? "领取核心舱专项补贴，准备在 200 号工位发射" : "抽调精干团队加速礼炮 7 号级研发",
           effect: hasS7
-            ? "资金 +2.5 点（专项用于核心舱入轨）。"
+            ? "资金 +250 万卢布（专项用于核心舱入轨）。"
             : "【多对接口核心舱（礼炮 7 号级）】研发进度 +2.0 月，政治声望 +2。",
           apply: (s) => {
             if (s.techDone.B_SALYUT7) {
               s.funds = +(s.funds + 2.5).toFixed(1);
-              this.addLog("1982.04", "获批礼炮7号发射专项补助 +2.5 点。", "good");
+              this.addLog("1982.04", "获批礼炮7号发射专项补助 +250 万卢布。", "good");
             } else {
               s.techProgress.B_SALYUT7 = (s.techProgress.B_SALYUT7 || 0) + 2.0;
               s.prestige = Math.min(100, s.prestige + 2);
@@ -1736,7 +1750,7 @@ const Game = {
             debt === 0
               ? "政治声望 +10，真实研发效率永久提升（+20%）！"
               : debt <= 2
-                ? `立即罚款 -${(debt * 4.5).toFixed(1)} 点资金，声望 -${debt * 8}，1号工位停飞核查 3 个月。`
+                ? `立即罚款 -${fmtRub(debt * 4.5)}，声望 -${debt * 8}，1号工位停飞核查 3 个月。`
                 : "暗账累累叠加重大违规，直接触发 ED1《直到大厦崩塌》！",
           apply: (st) => {
             if (debt === 0) {
@@ -1770,7 +1784,7 @@ const Game = {
       choices: [
         {
           title: "A. 全盘接收军方摊派：大建反卫星与军事航天体系",
-          effect: "军方好感 +16，每月获国防拨款 +1.2 点；但年度军方指标升至 3 次/年，政治声望 -5。",
+          effect: "军方好感 +16，每月获国防拨款 +140 万卢布；但年度军方指标升至 3 次/年，政治声望 -5。",
           apply: (s) => {
             s.sdiFullAccepted = true;
             s.milQuotaTarget = Math.max(s.milQuotaTarget, 3);
@@ -1856,7 +1870,7 @@ const Game = {
       choices: [
         {
           title: "A. 派出老派王牌乘组手动追踪、盲接通电抢修！",
-          effect: "花费调度资金 -2.2，空间站健康度恢复至 78%（解除坠毁危机），政治声望暴涨 +12！",
+          effect: "花费调度资金 -220 万卢布，空间站健康度恢复至 78%（解除坠毁危机），政治声望暴涨 +12！",
           apply: (s) => {
             s.funds = +(s.funds - 2.2).toFixed(1);
             s.station.health = 78;
@@ -1907,14 +1921,14 @@ const Game = {
       desc: "国家预算被救灾与封堆工程剧烈抽血！本月起航天基础拨款永久下调 18%，且未来一年内任何载人或重型事故将招致 1.5 倍政治震怒！",
       choices: [
         {
-          title: "A. 咬牙捐出 3.0 点机动资金支援乌克兰救灾抢险",
-          effect: "基础拨款降为原来的 82%；机动资金 -3.0，政治声望 +8，未来 12 个月高风险事故惩罚×1.5。",
+          title: "A. 咬牙捐出 300 万卢布机动资金支援乌克兰救灾抢险",
+          effect: "基础拨款降为原来的 82%；机动资金 -300 万卢布，政治声望 +8，未来 12 个月高风险事故惩罚×1.5。",
           apply: (s) => {
             s.quotaMultiplier = +(s.quotaMultiplier * 0.82).toFixed(2);
             s.funds = +(s.funds - 3.0).toFixed(1);
             s.prestige = Math.min(100, s.prestige + 8);
             s.chernobylRiskUntilM = s.mIndex + 12;
-            this.addLog("1986.04", "切尔诺贝利核灾抽血全国预算(-18%)，你捐出 3.0 资金救灾获声望 +8。", "pol");
+            this.addLog("1986.04", "切尔诺贝利核灾抽血全国预算(-18%)，你捐出 300 万卢布救灾获声望 +8。", "pol");
           }
         },
         {
@@ -2000,11 +2014,11 @@ const Game = {
       code: "ЭКОН-89-11",
       title: "柏林墙倒塌 / 东欧剧变：卢布购买力崩塌",
       history: "1989 年 11 月东欧剧变与经互会瓦解，苏联国内物资匮乏、恶性通胀爆发，传统拨款迅速变成废纸。",
-      desc: "最后的两年（1989.11–1991.12）开始了！由于物资供应链断裂与卢布贬值，所有基地维持费与火箭制造成本全线上涨 25%，固定维持再涨 +1.4 点/月！",
+      desc: "最后的两年（1989.11–1991.12）开始了！由于物资供应链断裂与卢布贬值，所有基地维持费与火箭制造成本全线上涨 25%，固定维持再涨 +140 万卢布/月！",
       choices: [
         {
           title: "咬紧牙关：动用外汇储备与商业创收熬过最后两年！",
-          effect: "维持与发射成本系数 ×1.25，月度通胀 +1.4 点（靠基础工艺减耗与外汇结汇撑到终极目标！）。",
+          effect: "维持与发射成本系数 ×1.25，月度通胀 +140 万卢布（靠基础工艺减耗与外汇结汇撑到终极目标！）。",
           apply: (s) => {
             s.costInflationMult = 1.25;
             s.inflationExtra = +(s.inflationExtra + 1.4).toFixed(2);
@@ -2127,7 +2141,7 @@ const UI = {
 
     const finBadge = document.getElementById("badge-nav-finance");
     if (finBadge) {
-      finBadge.textContent = `净 ${f.fixedNet >= 0 ? "+" : ""}${f.fixedNet}/月 · 暗账 ${s.darkLedger}`;
+      finBadge.textContent = `净 ${fmtRub(f.fixedNet, false, true)}/月 · 暗账 ${s.darkLedger}`;
       finBadge.className = `dept-badge ${s.funds < 2 || f.projectedEndFunds < 0 ? "warn" : ""}`;
     }
   },
@@ -2141,11 +2155,11 @@ const UI = {
     document.getElementById("leader-era").textContent = Game.getEraLabel();
 
     const fundsEl = document.getElementById("val-funds");
-    fundsEl.innerHTML = `${s.funds.toFixed(1)} <small>点</small>`;
+    fundsEl.innerHTML = `${Math.round(s.funds * 100)} <small>万卢布</small>`;
     fundsEl.className = `metric-val ${s.funds < 0 ? "neg" : ""}`;
-    document.getElementById("sub-net-flow").textContent = `固定净拨款: ${fiscal.fixedNet >= 0 ? "+" : ""}${fiscal.fixedNet} /月`;
+    document.getElementById("sub-net-flow").textContent = `固定净拨款: ${fmtRub(fiscal.fixedNet, true, true)}/月`;
 
-    document.getElementById("val-forex").innerHTML = `${s.forex.toFixed(1)} <small>点</small>`;
+    document.getElementById("val-forex").innerHTML = `${Math.round(s.forex * 100)} <small>万美元</small>`;
     let sanText = "外部环境: 缓和期正常";
     if (s.forexBlocked) sanText = "外部环境: 渔夫禁运(外汇锁死)";
     else if (s.commercialFrozen) sanText = "外部环境: 极地五号(商业停摆)";
@@ -2193,7 +2207,7 @@ const UI = {
       msgs.push(`【高层关注】已连续 ${s.station.monthsSinceManned} 个月未执行载人驻留，连续 3 月停飞将遭政治局扣分问责！`);
     }
     if (s.funds < 2) {
-      msgs.push(`【财政警报】机动资金仅剩 ${s.funds.toFixed(1)} 点（低于 -15 触发 ED1《直到大厦崩塌》），建议待命或外汇结汇！`);
+      msgs.push(`【财政警报】机动资金仅剩 ${fmtRub(s.funds)}（低于 -1500 万卢布触发 ED1《直到大厦崩塌》），建议待命或外汇结汇！`);
     }
 
     if (msgs.length > 0) {
@@ -2207,17 +2221,17 @@ const UI = {
   renderLedger() {
     const f = Game.calcFiscalBreakdown();
     const rows = [
-      ["名义月度国家配额", `+${f.baseQuota.toFixed(1)}`, "pos"],
-      ["军工补贴 / 深空科研拨款", `${f.extraBonuses >= 0 ? "+" : ""}${f.extraBonuses.toFixed(1)}`, f.extraBonuses >= 0 ? "pos" : "neg"],
-      ["刚性维持（发射场/工资/通胀）", `-${f.upkeep.toFixed(1)}`, "neg"],
-      ["军政必保任务刚性摊派", `-${f.levy.toFixed(1)}`, "neg"],
-      ["── 扣除刚性后的净拨款", `${f.fixedNet >= 0 ? "+" : ""}${f.fixedNet.toFixed(1)}`, f.fixedNet >= 0 ? "pos" : "neg"],
-      ["本月在研科技投入", `-${f.rdBurn.toFixed(1)}`, "neg"],
-      ["本月发射及乘组计划支出", `-${(f.launchCost + f.crewCost).toFixed(1)}`, "neg"]
+      ["名义月度国家配额", fmtRub(f.baseQuota, true, true), "pos"],
+      ["军工补贴 / 深空科研拨款", fmtRub(f.extraBonuses, true, true), f.extraBonuses >= 0 ? "pos" : "neg"],
+      ["刚性维持（发射场/工资/通胀）", `-${fmtRub(f.upkeep)}`, "neg"],
+      ["军政必保任务刚性摊派", `-${fmtRub(f.levy)}`, "neg"],
+      ["── 扣除刚性后的净拨款", fmtRub(f.fixedNet, true, true), f.fixedNet >= 0 ? "pos" : "neg"],
+      ["本月在研科技投入", `-${fmtRub(f.rdBurn)}`, "neg"],
+      ["本月发射及乘组计划支出", `-${fmtRub(f.launchCost + f.crewCost)}`, "neg"]
     ];
 
     let html = rows.map((r) => `<tr><td>${r[0]}</td><td class="${r[2]}">${r[1]}</td></tr>`).join("");
-    html += `<tr class="total-row"><td>月末预计结余资金</td><td class="${f.projectedEndFunds < 0 ? "neg" : "pos"}">${f.projectedEndFunds.toFixed(1)} 点</td></tr>`;
+    html += `<tr class="total-row"><td>月末预计结余资金</td><td class="${f.projectedEndFunds < 0 ? "neg" : "pos"}">${fmtRub(f.projectedEndFunds)}</td></tr>`;
     document.getElementById("ledger-table").innerHTML = html;
     this.renderFinanceChart(f);
   },
@@ -2300,7 +2314,7 @@ const UI = {
       ${pathsHtml}
       <circle cx="${cx}" cy="${cy}" r="${rIn - 2}" fill="#f6f2e9" stroke="#b9b09c" stroke-width="1" />
       <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#5b6063" font-size="10">月净变化</text>
-      <text x="${cx}" y="${cy + 13}" text-anchor="middle" fill="${netColor}" font-size="16" font-weight="bold" font-family="Consolas, monospace">${netDelta >= 0 ? "+" : ""}${netDelta.toFixed(1)}</text>
+      <text x="${cx}" y="${cy + 13}" text-anchor="middle" fill="${netColor}" font-size="14" font-weight="bold" font-family="Consolas, monospace">${fmtRub(netDelta, false, true)}</text>
     `;
 
     legendEl.innerHTML = [
@@ -2318,7 +2332,7 @@ const UI = {
               <span class="finance-swatch" style="background:${item.color}"></span>
               <span>${item.label}</span>
             </span>
-            <span class="finance-legend-val">${item.val.toFixed(1)} 点 (${pct}%)</span>
+            <span class="finance-legend-val">${fmtRub(item.val)} (${pct}%)</span>
           </div>
         `;
       })
@@ -2326,8 +2340,8 @@ const UI = {
 
     const totalOut = +(f.upkeep + f.levy + f.rdBurn + launchTotal).toFixed(1);
     sumEl.innerHTML =
-      `总入账: <strong class="pos">+${f.totalIn.toFixed(1)}</strong> ｜ 总支出: <strong class="neg">-${totalOut.toFixed(1)}</strong> ｜ 成本系数: <strong>×${s.costInflationMult.toFixed(2)}</strong><br>` +
-      `当前库银: <strong>${s.funds.toFixed(1)} 点</strong> ｜ 预计月末: <strong class="${f.projectedEndFunds < 0 ? "neg" : "pos"}">${f.projectedEndFunds.toFixed(1)} 点</strong>`;
+      `总入账: <strong class="pos">+${fmtRub(f.totalIn)}</strong> ｜ 总支出: <strong class="neg">-${fmtRub(totalOut)}</strong> ｜ 成本系数: <strong>×${s.costInflationMult.toFixed(2)}</strong><br>` +
+      `当前库银: <strong>${fmtRub(s.funds)}</strong> ｜ 预计月末: <strong class="${f.projectedEndFunds < 0 ? "neg" : "pos"}">${fmtRub(f.projectedEndFunds)}</strong>`;
   },
 
   renderStation() {
@@ -2369,23 +2383,23 @@ const UI = {
       {
         id: "forex_to_funds",
         title: s.forexBlocked ? "【已封锁】外汇黑市/外贸结汇" : "外汇黑市/外贸渠道折现结汇",
-        sub: s.forexBlocked ? "“渔夫”武装卫星引发全面金融封锁，外汇兑换不可用！" : "消耗 2.0 外汇 → 补充 +4.5 机动资金",
-        cost: s.forexBlocked ? "不可用" : "-2.0 外汇",
+        sub: s.forexBlocked ? "“渔夫”武装卫星引发全面金融封锁，外汇兑换不可用！" : "消耗 200 万美元 → 补充 +450 万卢布",
+        cost: s.forexBlocked ? "不可用" : "-200 万美元",
         dark: false,
         disabled: s.forexBlocked || s.forex < 2.0
       },
       {
         id: "forex_upgrade_pads",
         title: s.forexBlocked ? "【已封锁】进口精密仪器检修" : "进口精密仪器检修发射台",
-        sub: s.forexBlocked ? "金融封锁状态下无法采购西方精密仪器！" : "消耗 3.0 外汇 → 1号 +7% · 200号 +9% 可靠度 · 限1次/月",
-        cost: s.forexBlocked ? "不可用" : "-3.0 外汇",
+        sub: s.forexBlocked ? "金融封锁状态下无法采购西方精密仪器！" : "消耗 300 万美元 → 1号 +7% · 200号 +9% 可靠度 · 限1次/月",
+        cost: s.forexBlocked ? "不可用" : "-300 万美元",
         dark: false,
         disabled: s.forexBlocked || s.forex < 3.0 || s.usedForexActionThisM
       },
       {
         id: "skim_maint",
         title: "【暗账】挪用发射台维护费",
-        sub: "立刻捞回 +2.2 机动资金，但两工位可靠度暴跌且暗账+1、隐患+4%",
+        sub: "立刻捞回 +220 万卢布机动资金，但两工位可靠度暴跌且暗账+1、隐患+4%",
         cost: "暗账 +1",
         dark: true,
         disabled: s.andropovEra || s.usedHiddenThisM
@@ -2503,7 +2517,7 @@ const UI = {
             <span>${m.name}</span>
             <span class="m-tag ${m.tagClass}">${m.tag}</span>
           </div>
-          <div class="m-meta">预算: ${cost.toFixed(1)} 点${extraStatus}</div>
+          <div class="m-meta">预算: ${fmtRub(cost)}${extraStatus}</div>
           <div class="m-desc">${m.desc}</div>
         </button>
       `;
@@ -2543,7 +2557,7 @@ const UI = {
               <span>${m.name}</span>
               <span class="m-tag ${m.tagClass}">${m.tag}</span>
             </div>
-            <div class="m-meta">预算: ${cost.toFixed(1)} 点${extraStatus}</div>
+            <div class="m-meta">预算: ${fmtRub(cost)}${extraStatus}</div>
             <div class="m-desc">${m.desc}</div>
           </button>
         `;
@@ -2563,7 +2577,7 @@ const UI = {
         <div class="cosmo-card ${assigned ? "assigned" : ""}">
           <div class="cosmo-top">
             <span>${r.name}</span>
-            <span>${r.cost > 0 ? `+${r.cost}点` : "无额外费"}</span>
+            <span>${r.cost > 0 ? `+${fmtRub(r.cost)}` : "无额外费"}</span>
           </div>
           <div class="cosmo-stats">${r.poolLabel}</div>
           <div class="cosmo-stats">${r.summary}</div>
@@ -2590,7 +2604,7 @@ const UI = {
     } else if (active) {
       btnHtml = `<button class="btn-tech btn-active" onclick="Game.toggleTech('${t.id}')">在研 (${prog.toFixed(1)}/${t.months}月) · 暂停</button>`;
     } else {
-      btnHtml = `<button class="btn-tech" onclick="Game.toggleTech('${t.id}')">立项 (-${t.upkeepPerM}/月 · ${t.months}月)</button>`;
+      btnHtml = `<button class="btn-tech" onclick="Game.toggleTech('${t.id}')">立项 (-${fmtRub(t.upkeepPerM, false)}/月 · ${t.months}月)</button>`;
     }
 
     const prereqHtml = t.prereqs.length || t.reqMission
@@ -2716,7 +2730,7 @@ const UI = {
     }
 
     document.getElementById("commit-preview").textContent =
-      `发射+乘组: -${(f.launchCost + f.crewCost).toFixed(1)} ｜ 在研: -${f.rdBurn.toFixed(1)} ｜ 预计结余: ${f.projectedEndFunds.toFixed(1)}点`;
+      `发射+乘组: -${fmtRub(f.launchCost + f.crewCost, false)} ｜ 在研: -${fmtRub(f.rdBurn, false)} ｜ 预计结余: ${fmtRub(f.projectedEndFunds)}`;
 
     const btn = document.getElementById("btn-next-turn");
     btn.textContent = Game.state.mIndex >= DATA.TOTAL_MONTHS
@@ -2817,8 +2831,8 @@ const UI = {
     document.getElementById("ending-eval").textContent = e.eval;
     document.getElementById("ending-stats").innerHTML = `
       <div>历时月份: ${s.mIndex} / ${DATA.TOTAL_MONTHS}</div>
-      <div>最终资金: ${s.funds.toFixed(1)} 点</div>
-      <div>外汇储备: ${s.forex.toFixed(1)} 点</div>
+      <div>最终资金: ${fmtRub(s.funds)}</div>
+      <div>外汇储备: ${fmtUsd(s.forex)}</div>
       <div>政治声望: ${s.prestige} / 100</div>
       <div>军方好感: ${s.military} / 100</div>
       <div>科技完成: ${Object.keys(s.techDone).length} / 39</div>
@@ -3059,7 +3073,7 @@ const TechMap = {
             <div class="rd-node-title">${t.name}</div>
             <div class="rd-node-desc">${t.effect}</div>
             <div class="rd-node-foot">
-              <span>-${t.upkeepPerM}/月</span>
+              <span>-${fmtRub(t.upkeepPerM, false)}/月</span>
               ${statusText}
             </div>
           </div>
@@ -3084,8 +3098,8 @@ const Tutorial = {
       title: "拜科努尔核心指标（1979–1991 · 156 个月）",
       body:
         "你的目标是带领基地熬过 13 年预算萎缩与解体风暴。<br>" +
-        "• <strong>机动资金</strong>：低于 -15 点触发破产坏结局。<br>" +
-        "• <strong>外汇储备</strong>：通过商业/外交任务获取，可结汇救济或买精密仪器。<br>" +
+        "• <strong>机动资金</strong>：低于 -1500 万卢布触发破产坏结局。<br>" +
+        "• <strong>外汇储备</strong>（美元）：通过商业/外交任务获取，可结汇为卢布或买精密仪器。<br>" +
         "• <strong>政治声望</strong>：归零即撤职；<strong>军方好感</strong>过低将被削减预算。<br>" +
         "• <strong>内部暗账</strong>：早期应急暗账会在 1982.11 审计风暴被清算。"
     },

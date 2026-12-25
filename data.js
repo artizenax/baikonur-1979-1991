@@ -17,7 +17,7 @@ window.BAIKONUR_DATA = {
     B_CRAFT1: {
       id: "B_CRAFT1", cat: "base", tier: 1, mapCol: 1, mapRow: 1, name: "工艺改良 1",
       months: 3, upkeepPerM: 0.7, prereqs: [],
-      effect: "合金燃料技术改进：全系发射成本 -0.2 点，发射成功率 +2%。"
+      effect: "合金燃料技术改进：全系发射成本 -20 万卢布，发射成功率 +2%。"
     },
     B_SOYUZ_T: {
       id: "B_SOYUZ_T", cat: "base", tier: 1, mapCol: 2, mapRow: 1, name: "联盟飞船换代（联盟-T）",
@@ -32,7 +32,7 @@ window.BAIKONUR_DATA = {
     B_ENG1: {
       id: "B_ENG1", cat: "base", tier: 2, mapCol: 2, mapRow: 2, name: "发动机设计 1",
       months: 4, upkeepPerM: 1.0, prereqs: ["B_CRAFT1", "B_SOYUZ_T"],
-      effect: "主发动机优化：全系发射成本 -0.2 点，发射成功率 +3%。"
+      effect: "主发动机优化：全系发射成本 -20 万卢布，发射成功率 +3%。"
     },
     B_SALYUT7: {
       id: "B_SALYUT7", cat: "base", tier: 3, mapCol: 1, mapRow: 3, name: "多对接口核心舱（礼炮 7 号级）",
@@ -42,17 +42,17 @@ window.BAIKONUR_DATA = {
     B_CRAFT2: {
       id: "B_CRAFT2", cat: "base", tier: 3, mapCol: 2, mapRow: 3, name: "工艺改良 2",
       months: 4, upkeepPerM: 1.1, prereqs: ["B_PROTON_K", "B_ENG1"],
-      effect: "推进剂储箱与结构减重：全系发射成本 -0.3 点，发射成功率 +3%。"
+      effect: "推进剂储箱与结构减重：全系发射成本 -30 万卢布，发射成功率 +3%。"
     },
     B_ENERGIA: {
       id: "B_ENERGIA", cat: "base", tier: 4, mapCol: 2, mapRow: 4, name: "能源号（Energia）原型验证",
       months: 6, upkeepPerM: 2.2, prereqs: ["B_CRAFT2"],
-      effect: "超重型运载验证：200号重型发射成本 -0.5 点、成功率 +4%（在研期间开销较高）。"
+      effect: "超重型运载验证：200号重型发射成本 -50 万卢布、成功率 +4%（在研期间开销较高）。"
     },
     B_ENG2: {
       id: "B_ENG2", cat: "base", tier: 5, mapCol: 2, mapRow: 5, name: "发动机设计 2",
       months: 5, upkeepPerM: 1.3, prereqs: ["B_ENERGIA"],
-      effect: "大推力液氧煤油/氢氧循环优化：全系发射成本 -0.3 点，成功率 +3%。"
+      effect: "大推力液氧煤油/氢氧循环优化：全系发射成本 -30 万卢布，成功率 +3%。"
     },
     B_MIR: {
       id: "B_MIR", cat: "base", tier: 5, mapCol: 1, mapRow: 5, name: "大型轨道组装平台（和平号）",
@@ -67,7 +67,7 @@ window.BAIKONUR_DATA = {
     B_NR: {
       id: "B_NR", cat: "base", tier: 6, mapCol: 2, mapRow: 6, name: "NR 火箭原型验证",
       months: 6, upkeepPerM: 2.0, prereqs: ["B_ENG2", "B_MIR"],
-      effect: "新一代超重型火箭：重型发射成本 -0.6 点，成功率 +4%。"
+      effect: "新一代超重型火箭：重型发射成本 -60 万卢布，成功率 +4%。"
     },
     B_MOON: {
       id: "B_MOON", cat: "base", tier: 7, mapCol: 3, mapRow: 7, name: "载人登月计划",
@@ -77,7 +77,7 @@ window.BAIKONUR_DATA = {
     B_CRAFT3: {
       id: "B_CRAFT3", cat: "base", tier: 7, mapCol: 2, mapRow: 7, name: "工艺改良 3",
       months: 5, upkeepPerM: 1.4, prereqs: ["B_NR"],
-      effect: "高比冲推进与热防护改进：全系发射成本 -0.3 点，成功率 +3%。"
+      effect: "高比冲推进与热防护改进：全系发射成本 -30 万卢布，成功率 +3%。"
     },
     B_BURAN2: {
       id: "B_BURAN2", cat: "base", tier: 8, mapCol: 1, mapRow: 8, name: "暴风雪航天飞机改进",
@@ -87,12 +87,12 @@ window.BAIKONUR_DATA = {
     B_ENG3: {
       id: "B_ENG3", cat: "base", tier: 8, mapCol: 2, mapRow: 8, name: "发动机设计 3",
       months: 5, upkeepPerM: 1.6, prereqs: ["B_CRAFT3"],
-      effect: "闭式循环终极推进调校：全系发射成本 -0.4 点，成功率 +4%。"
+      effect: "闭式循环终极推进调校：全系发射成本 -40 万卢布，成功率 +4%。"
     },
     B_SIGMA: {
       id: "B_SIGMA", cat: "base", tier: 9, mapCol: 2, mapRow: 9, name: "西格玛号火箭原型验证",
       months: 7, upkeepPerM: 2.4, prereqs: ["B_ENG3"],
-      effect: "重型百吨级运载平台：重型发射成本 -0.8 点，成功率 +5%。"
+      effect: "重型百吨级运载平台：重型发射成本 -80 万卢布，成功率 +5%。"
     },
     B_MARS_SHIP: {
       id: "B_MARS_SHIP", cat: "base", tier: 10, mapCol: 1, mapRow: 10, name: "绕火飞船研究",
@@ -107,7 +107,7 @@ window.BAIKONUR_DATA = {
     B_CRAFT_ULT: {
       id: "B_CRAFT_ULT", cat: "base", tier: 10, mapCol: 2, mapRow: 10, name: "终极工艺改良",
       months: 7, upkeepPerM: 2.0, prereqs: ["B_SIGMA"],
-      effect: "新型复合材料与高能燃料：全系发射成本 -1.0 点，成功率大幅 +6%！"
+      effect: "新型复合材料与高能燃料：全系发射成本 -100 万卢布，成功率大幅 +6%！"
     },
     B_MARS_LAND: {
       id: "B_MARS_LAND", cat: "base", tier: 11, mapCol: 1, mapRow: 11, name: "载人登陆火星“新边疆”计划",
@@ -156,27 +156,27 @@ window.BAIKONUR_DATA = {
     D_VENERA: {
       id: "D_VENERA", cat: "deep", tier: 2, mapCol: 4, mapRow: 2, name: "金星大气与耐高温着陆器",
       months: 4, upkeepPerM: 0.9, prereqs: ["B_CRAFT1"],
-      effect: "解锁“金星-13/14 全景传图”发射任务，成功后声望提升且科研拨款 +0.4/月。"
+      effect: "解锁“金星-13/14 全景传图”发射任务，成功后声望提升且科研拨款 +40 万卢布/月。"
     },
     D_NUCLEAR1: {
       id: "D_NUCLEAR1", cat: "deep", tier: 3, mapCol: 4, mapRow: 3, name: "深空核电池与测控网升级 1",
       months: 5, upkeepPerM: 1.2, prereqs: ["B_PROTON_K", "B_ENG1", "D_VENERA"],
-      effect: "解锁“火星轨道器与绕日太阳探测器”发射，减少深空失联风险，成功后科研拨款 +0.4/月。"
+      effect: "解锁“火星轨道器与绕日太阳探测器”发射，减少深空失联风险，成功后科研拨款 +40 万卢布/月。"
     },
     D_NUCLEAR2: {
       id: "D_NUCLEAR2", cat: "deep", tier: 5, mapCol: 4, mapRow: 5, name: "深空核电池与测控网升级 2",
       months: 5, upkeepPerM: 1.4, prereqs: ["D_NUCLEAR1", "B_ENERGIA"],
-      effect: "解锁“土星探测器”发射，进一步降低深空失联率，成功后科研拨款 +0.4/月。"
+      effect: "解锁“土星探测器”发射，进一步降低深空失联率，成功后科研拨款 +40 万卢布/月。"
     },
     D_NUCLEAR3: {
       id: "D_NUCLEAR3", cat: "deep", tier: 7, mapCol: 4, mapRow: 7, name: "深空核电池与测控网升级 3",
       months: 6, upkeepPerM: 1.6, prereqs: ["D_NUCLEAR2", "B_NR"],
-      effect: "解锁“天王星探测器”远日点探测发射，成功后声望大涨且科研拨款 +0.5/月。"
+      effect: "解锁“天王星探测器”远日点探测发射，成功后声望大涨且科研拨款 +50 万卢布/月。"
     },
     D_NUCLEAR4: {
       id: "D_NUCLEAR4", cat: "deep", tier: 10, mapCol: 4, mapRow: 10, name: "深空核电池与测控网升级 4",
       months: 6, upkeepPerM: 1.8, prereqs: ["D_NUCLEAR3", "B_SIGMA"],
-      effect: "解锁“海王星探测器”发射，减少太阳系边缘失联风险，成功后科研拨款 +0.5/月。"
+      effect: "解锁“海王星探测器”发射，减少太阳系边缘失联风险，成功后科研拨款 +50 万卢布/月。"
     },
     D_PETREL: {
       id: "D_PETREL", cat: "deep", tier: 11, mapCol: 4, mapRow: 11, name: "终极深空探索计划“海燕”",
@@ -188,7 +188,7 @@ window.BAIKONUR_DATA = {
     M_RECON: {
       id: "M_RECON", cat: "mil", tier: 3, mapCol: 5, mapRow: 3, name: "新一代军用侦察/通信卫星",
       months: 4, upkeepPerM: 0.9, prereqs: ["B_ENG1"],
-      effect: "增加国防部每月固定军工补贴 +0.7 点（1989 撤军后补贴会减半）。"
+      effect: "增加国防部每月固定军工补贴 +90 万卢布（1989 撤军后补贴会减半）。"
     },
     M_ASAT: {
       id: "M_ASAT", cat: "mil", tier: 4, mapCol: 5, mapRow: 4, name: "反卫星拦截器测试（冷战响应）",
@@ -198,17 +198,17 @@ window.BAIKONUR_DATA = {
     M_POLYUS1: {
       id: "M_POLYUS1", cat: "mil", tier: 6, mapCol: 5, mapRow: 6, name: "“极地一号”军事武装卫星研发",
       months: 6, upkeepPerM: 1.5, prereqs: ["M_ASAT", "B_MIR"],
-      effect: "军方好感 +12、补贴 +0.8/月；但西方严厉制裁导致商业外汇收益进一步暴跌。"
+      effect: "军方好感 +12、补贴 +100 万卢布/月；但西方严厉制裁导致商业外汇收益进一步暴跌。"
     },
     M_POLYUS5: {
       id: "M_POLYUS5", cat: "mil", tier: 7, mapCol: 5, mapRow: 7, name: "“极地五号”军事武装卫星研发",
       months: 6, upkeepPerM: 1.8, prereqs: ["M_POLYUS1", "B_NR"],
-      effect: "军方好感 +14、补贴 +1.0/月；警告：将彻底激怒西方，导致所有商业运载项目彻底停摆！"
+      effect: "军方好感 +14、补贴 +120 万卢布/月；警告：将彻底激怒西方，导致所有商业运载项目彻底停摆！"
     },
     M_FISHER: {
       id: "M_FISHER", cat: "mil", tier: 9, mapCol: 5, mapRow: 9, name: "“渔夫”军事武装卫星研发",
       months: 6, upkeepPerM: 2.0, prereqs: ["M_POLYUS5", "B_ENG3"],
-      effect: "军方好感 +15、补贴 +1.2/月；警告：将招致全面金融封锁，导致外汇兑换与进口完全不可用！"
+      effect: "军方好感 +15、补贴 +150 万卢布/月；警告：将招致全面金融封锁，导致外汇兑换与进口完全不可用！"
     },
     M_STEGOSAUR: {
       id: "M_STEGOSAUR", cat: "mil", tier: 11, mapCol: 5, mapRow: 11, name: "终极军事项目“剑龙”天基武器系统",
@@ -238,7 +238,7 @@ window.BAIKONUR_DATA = {
       name: "国际合作宇航员（外交牌）",
       poolLabel: "东欧/古巴/越南/印度/商业客座",
       cost: 0,
-      summary: "合作国分摊经费：任务成功额外获声望 +2 与外汇 +0.8（“舞蹈”与旅游后大幅提高）；失败丢大脸！"
+      summary: "合作国分摊经费：任务成功额外获声望 +2 与外汇 +80 万美元（“舞蹈”与旅游后大幅提高）；失败丢大脸！"
     },
     {
       id: "reserve",
@@ -291,7 +291,7 @@ window.BAIKONUR_DATA = {
       name: "商业气象 / 轻型通信代工",
       tag: "挣钱", tagClass: "tag-biz",
       cost: 2.0, manned: false, isCommercial: true,
-      desc: "承接外部轻型卫星载荷。赚取外汇；若失败将赔付 3.0 违约外汇并停飞（“极地五号”后停摆）。"
+      desc: "承接外部轻型卫星载荷。赚取外汇；若失败将赔付 300 万美元违约金并停飞（“极地五号”后停摆）。"
     },
     {
       id: "p1_shuttle_biz",
@@ -323,7 +323,7 @@ window.BAIKONUR_DATA = {
       name: "质子号重型商业卫星代工",
       tag: "挣钱", tagClass: "tag-biz",
       cost: 3.6, manned: false, reqTech: "C_MOJING", isCommercial: true,
-      desc: "【墨晶计划】高额商业外汇单（磨损工位 -6%）；失败赔付 5.0 外汇并停飞 3 月（“极地五号”后停摆）。"
+      desc: "【墨晶计划】高额商业外汇单（磨损工位 -6%）；失败赔付 500 万美元违约金并停飞 3 月（“极地五号”后停摆）。"
     },
     {
       id: "p2_salyut7",
@@ -418,7 +418,7 @@ window.BAIKONUR_DATA = {
       name: "暂不启动终极工程（待命）",
       tag: "待命", tagClass: "tag-mnt",
       cost: 0.0, manned: false,
-      desc: "本月不调度任何终极工程发射或建造（0 点支出），保留预算推进常规项目与科技研发。"
+      desc: "本月不调度任何终极工程发射或建造（0 卢布支出），保留预算推进常规项目与科技研发。"
     },
     {
       id: "p2_ult_belobog",
@@ -439,7 +439,7 @@ window.BAIKONUR_DATA = {
       name: "“星阶”太空电梯主体合龙",
       tag: "ED5 最好", tagClass: "tag-pol",
       cost: 28.0, manned: false, reqTech: "B_ELEVATOR", guaranteedSuccess: true,
-      desc: "最好路线终极工程！无发射爆炸风险，但耗资极巨（28.0点），建成即达成 ED5《让巴别塔不再遗憾》。"
+      desc: "最好路线终极工程！无发射爆炸风险，但耗资极巨（2800 万卢布），建成即达成 ED5《让巴别塔不再遗憾》。"
     },
     {
       id: "p2_ult_petrel",
