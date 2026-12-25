@@ -28,6 +28,7 @@
           <button class="btn-start-sec" onclick="UI.openStampsModal()">
             档案印章墙 (<span id="start-stamp-count">0</span>/7)
           </button>
+          <button class="btn-start-sec" onclick="Game.triggerImportSave()">📂 导入存档</button>
           <button class="btn-start-sec" onclick="Tutorial.startFromTitle()">玩法引导</button>
         </div>
       </div>
@@ -112,6 +113,8 @@
     </div>
 
     <div class="top-actions">
+      <button class="btn-util" onclick="Game.exportSave()" title="导出当前进度为本地存档文件">💾 导出存档</button>
+      <button class="btn-util" onclick="Game.triggerImportSave()" title="从本地存档文件恢复历史进度">📂 导入存档</button>
       <button class="btn-util" onclick="UI.openStampsModal()">档案印章墙 (<span id="stamp-count">0</span>/7)</button>
       <button class="btn-util" onclick="Tutorial.start(true)">玩法引导 (H)</button>
       <button class="btn-util" onclick="Game.backToTitle()">返回标题</button>
@@ -386,6 +389,10 @@
     </main>
   </div>
   </div>
+
+  <!-- 隐藏的存档文件选择器与轻提示条 -->
+  <input id="save-file-input" type="file" accept=".json,application/json" class="hidden" onchange="Game.handleSaveFileInput(this)" />
+  <div id="save-toast" class="save-toast hidden" role="status" aria-live="polite"></div>
 
   <!-- 交互式高亮聚光灯玩法引导浮层 -->
   <div id="tour-overlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tour-title">

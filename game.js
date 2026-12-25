@@ -369,8 +369,8 @@ const Game = {
     window.scrollTo({ top: 0, behavior: "smooth" });
   },
 
-  startNewGame() {
-    this.state = {
+  createInitialState() {
+    return {
       mIndex: 1, // 1..156 (1979.01 -> 1991.12)
       funds: 10.0,
       forex: 2.0,
@@ -464,12 +464,138 @@ const Game = {
       ended: false,
       logs: []
     };
+  },
+
+  startNewGame() {
+    this.state = this.createInitialState();
 
     this.addLog("1979.01", "你接管拜科努尔发射场，开启 1979–1991 十三年征程。开局每月自由活钱约 250 万卢布。", "pol");
     this.addLog("1979.01", "建议先研发基础技术【工艺改良 1】与【联盟飞船换代】，并可点击右侧“全景科技树图”规划通往 5 大终极结局的路线。", "good");
 
     UI.hideAllModals();
     UI.renderAll();
+  },
+
+  exportSave() {
+    const s = this.state;
+    if (!s) return;
+    if (s.pendingEvent || !document.getElementById("report-modal").classList.contains("hidden")) {
+      alert("请先完成当前突发事件抉择或关闭结算简报弹窗，再导出存档！");
+      return;
+    }
+
+    const ym = this.getYearMonth();
+    const stateClone = JSON.parse(JSON.stringify({ ...s, pendingEvent: null }));
+    const payload = {
+      game: "BAIKONUR_1979_1991",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      ymLabel: ym.label,
+      state: stateClone
+    };
+
+    const filename = `baikonur_save_${ym.label.replace(".", "-")}_m${s.mIndex}.json`;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    this.addLog(ym.label, `已导出本地进度存档：${filename}`, "good");
+    UI.renderLogs();
+    UI.showToast(`✓ 已导出存档文件：${filename}`);
+  },
+
+  triggerImportSave() {
+    const input = document.getElementById("save-file-input");
+    if (!input) return;
+    input.value = "";
+    input.click();
+  },
+
+  handleSaveFileInput(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.importSaveFromJson(String(reader.result || ""));
+    };
+    reader.onerror = () => {
+      alert("读取存档文件失败，请重试！");
+    };
+    reader.readAsText(file, "utf-8");
+  },
+
+  importSaveFromJson(rawText) {
+    let payload = null;
+    try {
+      payload = JSON.parse(rawText);
+    } catch {
+      alert("存档文件不是有效的 JSON 格式，导入失败！");
+      return;
+    }
+
+    if (
+      !payload ||
+      payload.game !== "BAIKONUR_1979_1991" ||
+      !payload.state ||
+      typeof payload.state.mIndex !== "number" ||
+      !payload.state.pads ||
+      !payload.state.station
+    ) {
+      alert("无效的《拜科努尔》存档文件（缺少必要进度数据或格式不匹配）！");
+      return;
+    }
+
+    const base = this.createInitialState();
+    const raw = payload.state;
+    const restored = {
+      ...base,
+      ...raw,
+      station: { ...base.station, ...(raw.station || {}) },
+      pads: {
+        pad1: { ...base.pads.pad1, ...((raw.pads && raw.pads.pad1) || {}) },
+        pad2: { ...base.pads.pad2, ...((raw.pads && raw.pads.pad2) || {}) },
+        ult: { ...base.pads.ult, ...((raw.pads && raw.pads.ult) || {}) }
+      },
+      milestones: { ...base.milestones, ...(raw.milestones || {}) },
+      techDone: { ...(raw.techDone || {}) },
+      techProgress: { ...(raw.techProgress || {}) },
+      activeTechs: Array.isArray(raw.activeTechs) ? raw.activeTechs.filter((id) => !!DATA.TECHS[id]).slice(0, 2) : [],
+      assignedCrew: Array.isArray(raw.assignedCrew)
+        ? raw.assignedCrew.filter((cid) => DATA.COSMONAUT_ROLES.some((r) => r.id === cid))
+        : base.assignedCrew,
+      logs: Array.isArray(raw.logs) ? raw.logs.slice(0, 60) : [],
+      pendingEvent: null,
+      ended: !!raw.ended
+    };
+
+    restored.mIndex = Math.max(1, Math.min(DATA.TOTAL_MONTHS, Math.round(restored.mIndex)));
+    if (!["pad", "rd", "finance"].includes(restored.activeView)) {
+      restored.activeView = "pad";
+    }
+
+    this.state = restored;
+    if (Tutorial.active) Tutorial.close();
+    UI.hideAllModals();
+
+    // 若从标题页导入，直接进入游戏主指挥界面
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("game-shell").classList.remove("hidden");
+    Radio.startOnGameEnter();
+
+    const ym = this.getYearMonth();
+    this.addLog(ym.label, `已读取存档，回溯至 ${ym.fullLabel}（第 ${restored.mIndex}/${DATA.TOTAL_MONTHS} 月）进度。`, "pol");
+    UI.renderAll();
+    if (restored.activeView === "rd") {
+      TechMap.render();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    UI.showToast(`✓ 已导入存档，回溯至 ${ym.fullLabel}（第 ${restored.mIndex}/${DATA.TOTAL_MONTHS} 月）`);
   },
 
   getYearMonth(mIdx = this.state.mIndex) {
@@ -1508,7 +1634,7 @@ const Game = {
         },
         {
           title: "B. 压下事故消息，强撑按正常测试上报（暗账操作）",
-          effect: "不误工期且微增应急资金 +2.0，但记入【暗账 +1】并埋下【隐藏故障率 +5%】！",
+          effect: "不误工期且微增应急资金 +200 万卢布，但记入【暗账 +1】并埋下【隐藏故障率 +5%】！",
           apply: (s) => {
             s.funds = +(s.funds + 2.0).toFixed(1);
             s.darkLedger += 1;
@@ -2881,6 +3007,18 @@ const UI = {
     ["event-modal", "report-modal", "ending-modal", "stamps-modal", "guide-modal", "techtree-modal"].forEach((id) => {
       document.getElementById(id).classList.add("hidden");
     });
+  },
+
+  toastTimer: null,
+  showToast(msg, isWarn = false) {
+    const el = document.getElementById("save-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `save-toast ${isWarn ? "is-warn" : ""}`;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      el.classList.add("hidden");
+    }, 3400);
   }
 };
 
