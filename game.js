@@ -404,8 +404,8 @@ const Game = {
 
       // 发射工位（新增 0 号终极工程专属发射槽 ult）
       pads: {
-        pad1: { rel: 82, lockMonths: 0, selectedMission: "p1_soyuz_station" },
-        pad2: { rel: 70, lockMonths: 0, selectedMission: "p2_standby" },
+        pad1: { rel: 85, lockMonths: 0, selectedMission: "p1_soyuz_station" },
+        pad2: { rel: 75, lockMonths: 0, selectedMission: "p2_standby" },
         ult: { lockMonths: 0, selectedMission: "ult_none" }
       },
 
@@ -420,7 +420,7 @@ const Game = {
       assignedCrew: ["veteran", "engineer"],
 
       // 年度军方指标
-      milQuotaTarget: 2,
+      milQuotaTarget: 1,
       milQuotaDoneThisYear: 0,
       totalMilLaunches: 0,
       totalBizLaunches: 0,
@@ -538,7 +538,7 @@ const Game = {
     if (s.station.tier === 4) upkeep += 0.8;
     if (s.reserveCut) upkeep -= 0.35;
 
-    let levy = s.mandatoryLevy + (s.milQuotaTarget > 2 ? 0.5 : 0);
+    let levy = s.mandatoryLevy + (s.milQuotaTarget > 1 ? 0.5 : 0);
 
     // 在研科技每月投入
     let rdBurn = 0;
@@ -731,8 +731,8 @@ const Game = {
     if (actionId === "forex_to_funds") {
       if (s.forexBlocked || s.forex < 2.0) return;
       s.forex = +(s.forex - 2.0).toFixed(1);
-      s.funds = +(s.funds + 3.8).toFixed(1);
-      this.addLog(ym, "外汇结汇：动用 2.0 点外汇折换 +3.8 点机动资金。", "good");
+      s.funds = +(s.funds + 4.5).toFixed(1);
+      this.addLog(ym, "外汇结汇：动用 2.0 点外汇折换 +4.5 点机动资金。", "good");
     } else if (actionId === "forex_upgrade_pads") {
       if (s.forexBlocked || s.forex < 3.0 || s.usedForexActionThisM) return;
       s.forex = +(s.forex - 3.0).toFixed(1);
@@ -1066,10 +1066,10 @@ const Game = {
 
     const m = DATA.PAD1_MISSIONS.find((x) => x.id === mid);
     const mods = this.getTechLaunchModifiers("pad1", m.manned);
-    let successProb = pad.rel + mods.probAdd - s.hiddenDefect;
+    let successProb = pad.rel + 4 + mods.probAdd - s.hiddenDefect;
     if (m.manned && s.assignedCrew.includes("veteran")) successProb += 8;
     if (mid === "p1_progress") successProb += 5;
-    successProb = Math.max(20, Math.min(95, successProb));
+    successProb = Math.max(25, Math.min(97, successProb));
 
     const isSuccess = Math.random() * 100 < successProb;
     const wear = m.isCommercial ? 5 : 4;
@@ -1218,14 +1218,14 @@ const Game = {
     const mods = this.getTechLaunchModifiers("pad2", false);
     let successProb = 100;
     if (!m.guaranteedSuccess) {
-      successProb = pad.rel + mods.probAdd - s.hiddenDefect;
+      successProb = pad.rel + 5 + mods.probAdd - s.hiddenDefect;
       if (["p2_buran_test", "p2_moon", "p2_mars_orbit", "p2_ult_mars_land"].includes(mid)) {
-        successProb -= 8; // 高风险深空/重型载人试飞额外风险
+        successProb -= 6; // 高风险深空/重型载人试飞额外风险
       }
       if (["p2_saturn", "p2_uranus", "p2_neptune", "p2_ult_petrel"].includes(mid)) {
-        successProb -= 4;
+        successProb -= 3;
       }
-      successProb = Math.max(18, Math.min(95, successProb));
+      successProb = Math.max(25, Math.min(97, successProb));
     }
 
     const isSuccess = m.guaranteedSuccess ? true : Math.random() * 100 < successProb;
@@ -1393,10 +1393,10 @@ const Game = {
     const mods = this.getTechLaunchModifiers("pad2", false);
     let successProb = 100;
     if (!m.guaranteedSuccess) {
-      successProb = s.pads.pad2.rel + mods.probAdd - s.hiddenDefect;
-      if (mid === "p2_ult_mars_land") successProb -= 8;
-      if (mid === "p2_ult_petrel") successProb -= 4;
-      successProb = Math.max(22, Math.min(96, successProb));
+      successProb = s.pads.pad2.rel + 5 + mods.probAdd - s.hiddenDefect;
+      if (mid === "p2_ult_mars_land") successProb -= 6;
+      if (mid === "p2_ult_petrel") successProb -= 3;
+      successProb = Math.max(28, Math.min(97, successProb));
     }
 
     const isSuccess = m.guaranteedSuccess ? true : Math.random() * 100 < successProb;
@@ -1515,18 +1515,18 @@ const Game = {
       choices: [
         {
           title: "A. 顺应国防部要求，承接军方扩张配额",
-          effect: "西方制裁启动（商业外汇 -20%）；军方好感 +12，立即获拨 +5.0 点，年度军方指标升至 3 次/年。",
+          effect: "西方制裁启动（商业外汇 -20%）；军方好感 +12，立即获拨 +5.0 点，年度军方指标升至 2 次/年。",
           apply: (s) => {
             s.sanctionLevel = Math.max(s.sanctionLevel, 1);
             s.military = Math.min(100, s.military + 12);
             s.funds = +(s.funds + 5.0).toFixed(1);
-            s.milQuotaTarget = 3;
-            this.addLog("1979.12", "阿富汗危机爆发，你倒向军方换取资金，军方指标升至 3 次/年。", "pol");
+            s.milQuotaTarget = Math.max(s.milQuotaTarget, 2);
+            this.addLog("1979.12", "阿富汗危机爆发，你倒向军方换取资金，军方指标升至 2 次/年。", "pol");
           }
         },
         {
           title: "B. 顶住军方压力，守住民用与基础研发路线",
-          effect: "西方制裁启动（商业外汇 -20%）；军方好感 -6，政治声望 +4，保持 2 次/年指标。",
+          effect: "西方制裁启动（商业外汇 -20%）；军方好感 -6，政治声望 +4，保持 1 次/年指标。",
           apply: (s) => {
             s.sanctionLevel = Math.max(s.sanctionLevel, 1);
             s.military = Math.max(0, s.military - 6);
@@ -1770,10 +1770,10 @@ const Game = {
       choices: [
         {
           title: "A. 全盘接收军方摊派：大建反卫星与军事航天体系",
-          effect: "军方好感 +16，每月获国防拨款 +1.2 点；但年度军方指标升至 4 次/年，政治声望 -5。",
+          effect: "军方好感 +16，每月获国防拨款 +1.2 点；但年度军方指标升至 3 次/年，政治声望 -5。",
           apply: (s) => {
             s.sdiFullAccepted = true;
-            s.milQuotaTarget = Math.max(s.milQuotaTarget, 4);
+            s.milQuotaTarget = Math.max(s.milQuotaTarget, 3);
             s.military = Math.min(100, s.military + 16);
             s.prestige = Math.max(0, s.prestige - 5);
             this.addLog("1983.03", "全盘接收SDI军方摊派，军费充裕但深空民用空间大受挤压。", "pol");
@@ -2369,7 +2369,7 @@ const UI = {
       {
         id: "forex_to_funds",
         title: s.forexBlocked ? "【已封锁】外汇黑市/外贸结汇" : "外汇黑市/外贸渠道折现结汇",
-        sub: s.forexBlocked ? "“渔夫”武装卫星引发全面金融封锁，外汇兑换不可用！" : "消耗 2.0 外汇 → 补充 +3.8 机动资金",
+        sub: s.forexBlocked ? "“渔夫”武装卫星引发全面金融封锁，外汇兑换不可用！" : "消耗 2.0 外汇 → 补充 +4.5 机动资金",
         cost: s.forexBlocked ? "不可用" : "-2.0 外汇",
         dark: false,
         disabled: s.forexBlocked || s.forex < 2.0
