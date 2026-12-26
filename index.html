@@ -149,67 +149,157 @@
   <!-- 政治限时指标 / 预警横幅 -->
   <div id="alert-banner" class="alert-banner hidden"></div>
 
-  <!-- 侧边栏切换主工作区（左侧指挥导航 + 右侧三大版面：发射台 / 研发部 / 财务室） -->
+  <!-- 主工作区：基地地面总览（可点击建筑进入部门） / 部门详情界面 -->
   <div class="app-workspace">
-    <!-- 左侧指挥侧边栏 -->
-    <aside class="side-nav" aria-label="部门切换导航">
-      <div class="side-nav-header">指挥部部门切换</div>
-      <nav class="dept-nav">
-        <button id="nav-btn-pad" class="dept-btn active" onclick="Game.switchView('pad')">
-          <div class="dept-btn-top">
-            <span class="dept-title">🚀 发射台</span>
-            <span id="badge-nav-pad" class="dept-badge">1号 85% · 200号 75%</span>
-          </div>
-          <div class="dept-sub">工位排期 · 航天员 · 空间站态势</div>
-        </button>
+    <!-- 基地总览界面（绘制土地 + 三座建筑按钮 + 回合推进与日志） -->
+    <section id="view-hub" class="hub-view">
+      <div id="base-ground-scene" class="base-ground-scene" aria-label="拜科努尔发射场基地广场">
+        <!-- 绘制的草原天空与地平线背景层 -->
+        <svg class="base-land-svg" viewBox="0 0 1600 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="steppeSkyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#223142" />
+              <stop offset="45%" stop-color="#4e6274" />
+              <stop offset="82%" stop-color="#c3ad87" />
+              <stop offset="100%" stop-color="#e3ca9f" />
+            </linearGradient>
+            <radialGradient id="steppeSunGlow" cx="72%" cy="62%" r="35%">
+              <stop offset="0%" stop-color="#ffe7b3" stop-opacity="0.55" />
+              <stop offset="55%" stop-color="#e8b878" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#e8b878" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="steppeLandGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#b79c6e" />
+              <stop offset="55%" stop-color="#977b51" />
+              <stop offset="100%" stop-color="#765d3b" />
+            </linearGradient>
+          </defs>
+          <!-- 天空与日暮余晖 -->
+          <rect width="1600" height="430" fill="url(#steppeSkyGrad)" />
+          <rect width="1600" height="430" fill="url(#steppeSunGlow)" />
+          <!-- 远空凝结尾迹 -->
+          <path d="M 1220 315 Q 1300 185 1410 42" fill="none" stroke="rgba(255,244,224,0.28)" stroke-width="3" stroke-dasharray="10 6" />
+          <circle cx="1152" cy="245" r="95" fill="none" stroke="rgba(255,240,210,0.09)" stroke-width="1.5" />
+          <!-- 哈萨克草原远山与丘陵台地 -->
+          <path d="M0 322 L170 296 L330 312 L520 286 L740 308 L960 282 L1190 304 L1410 284 L1600 302 L1600 430 L0 430 Z" fill="#8d7a5b" opacity="0.72" />
+          <path d="M0 338 L220 322 L460 332 L680 316 L910 330 L1160 318 L1430 328 L1600 320 L1600 430 L0 430 Z" fill="#776347" opacity="0.88" />
+          <!-- 广袤荒原土地层 -->
+          <rect x="0" y="336" width="1600" height="94" fill="url(#steppeLandGrad)" />
+          <path d="M40 356 Q220 348 410 358 T860 354 T1320 359 T1580 353" fill="none" stroke="#685235" stroke-width="2" opacity="0.45" />
+          <!-- 基地水泥坪与建筑地基 -->
+          <polygon points="90,382 1510,382 1560,430 40,430" fill="#464b50" />
+          <line x1="90" y1="382" x2="1510" y2="382" stroke="#d9c292" stroke-width="3" />
+          <!-- 联络铁路线（研发楼通向发射台） -->
+          <line x1="680" y1="406" x2="1320" y2="406" stroke="#222528" stroke-width="4" />
+          <line x1="680" y1="414" x2="1320" y2="414" stroke="#222528" stroke-width="4" />
+        </svg>
 
-        <button id="nav-btn-rd" class="dept-btn" onclick="Game.switchView('rd')">
-          <div class="dept-btn-top">
-            <span class="dept-title">🔬 研发部</span>
-            <span id="badge-nav-rd" class="dept-badge">在研 0/2 · 0/39</span>
-          </div>
-          <div class="dept-sub">四门类科技树 · 里程碑进度</div>
-        </button>
+        <!-- 三座可点击的苏维埃建筑按钮，底边紧贴基地坪地面 -->
+        <div class="base-buildings-row">
+          <button id="bldg-btn-finance" class="base-building-btn bldg-finance" onclick="Game.switchView('finance')" aria-label="进入财务室">
+            <div class="building-plate">
+              <div class="building-plate-head">
+                <span class="building-plate-title">📒 财务室</span>
+                <span class="building-enter-hint">点击进入 →</span>
+              </div>
+              <div id="hub-badge-finance" class="building-status">净 +250万/月 · 暗账 0</div>
+            </div>
+            <img src="picture/FINANCE.png" alt="财务室 FINANCE" class="building-sprite" />
+          </button>
 
-        <button id="nav-btn-finance" class="dept-btn" onclick="Game.switchView('finance')">
-          <div class="dept-btn-top">
-            <span class="dept-title">📒 财务室</span>
+          <button id="bldg-btn-tech" class="base-building-btn bldg-tech" onclick="Game.switchView('rd')" aria-label="进入研发部">
+            <div class="building-plate">
+              <div class="building-plate-head">
+                <span class="building-plate-title">🔬 研发部</span>
+                <span class="building-enter-hint">点击进入 →</span>
+              </div>
+              <div id="hub-badge-rd" class="building-status">在研 0/2 · 0/39</div>
+            </div>
+            <img src="picture/TECH.png" alt="研发部 TECH" class="building-sprite" />
+          </button>
+
+          <button id="bldg-btn-launcher" class="base-building-btn bldg-launcher" onclick="Game.switchView('pad')" aria-label="进入发射台">
+            <div class="building-plate">
+              <div class="building-plate-head">
+                <span class="building-plate-title">🚀 发射台</span>
+                <span class="building-enter-hint">点击进入 →</span>
+              </div>
+              <div id="hub-badge-pad" class="building-status">1号 85% · 200号 75%</div>
+            </div>
+            <img src="picture/launcher.png" alt="发射台 LAUNCHER" class="building-sprite" />
+          </button>
+        </div>
+
+        <!-- 前景土地层（紧贴三座建筑底座的混凝土路基与草原土层） -->
+        <div class="base-earth-strip" aria-hidden="true">
+          <svg viewBox="0 0 1600 54" preserveAspectRatio="none" width="100%" height="100%">
+            <rect width="1600" height="22" fill="#3a3e42" />
+            <line x1="0" y1="2" x2="1600" y2="2" stroke="#d5be8e" stroke-width="3" />
+            <line x1="0" y1="22" x2="1600" y2="22" stroke="#222528" stroke-width="2" />
+            <!-- 混凝土伸缩缝与路面标线 -->
+            <path d="M180 2 L160 22 M360 2 L350 22 M540 2 L540 22 M720 2 L725 22 M900 2 L910 22 M1080 2 L1095 22 M1260 2 L1280 22 M1440 2 L1465 22" stroke="#2a2d30" stroke-width="2" />
+            <!-- 前景哈萨克黄土边缘 -->
+            <rect y="22" width="1600" height="32" fill="#7c6340" />
+            <path d="M0 30 Q160 25 340 31 T720 28 T1120 32 T1600 27 L1600 54 L0 54 Z" fill="#685132" />
+            <path d="M60 40 L95 40 M290 44 L340 44 M610 38 L660 38 M980 43 L1035 43 M1340 39 L1400 39" stroke="#8f744c" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- 基地广场下方：回合推进控制台 + 电传日志 -->
+      <div class="hub-lower-grid">
+        <div class="turn-commit-box">
+          <div class="commit-pad-summary" id="commit-pad-summary">
+            1号: 载人驻留 ｜ 200号: 待命
+          </div>
+          <div class="commit-preview" id="commit-preview">
+            发射+乘组: -300万 ｜ 在研: 0万 ｜ 预计结余: 950 万卢布
+          </div>
+          <label class="report-skip-opt">
+            <input type="checkbox" id="chk-smart-report" checked />
+            <span>仅在有发射、异常或年末时弹简报</span>
+          </label>
+          <button id="btn-next-turn" class="btn-commit" onclick="Game.endMonth()">
+            批准本月排期 · 推进至下一月 ▶
+          </button>
+        </div>
+
+        <div class="panel log-panel">
+          <div class="panel-header">
+            <span>拜科努尔电传日志</span>
+          </div>
+          <div class="panel-body log-feed" id="log-feed">
+            <!-- 动态电传记录 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 部门详情工作区（点击基地建筑进入） -->
+    <div id="dept-workspace" class="dept-workspace hidden">
+      <div id="dept-topbar" class="dept-topbar">
+        <button id="btn-back-hub" class="btn-back-hub" onclick="Game.switchView('hub')">← 返回基地广场</button>
+        <div class="dept-quick-tabs" aria-label="部门快捷切换">
+          <button id="nav-btn-finance" class="dept-quick-btn" onclick="Game.switchView('finance')">
+            <span>📒 财务室</span>
             <span id="badge-nav-finance" class="dept-badge">净 +250万/月 · 暗账 0</span>
-          </div>
-          <div class="dept-sub">财政账本 · 外汇结汇 · 潜规则</div>
-        </button>
-      </nav>
-
-      <!-- 跨版面常驻回合推进区 -->
-      <div class="turn-commit-box">
-        <div class="commit-pad-summary" id="commit-pad-summary">
-          1号: 载人驻留 ｜ 200号: 待命
+          </button>
+          <button id="nav-btn-rd" class="dept-quick-btn" onclick="Game.switchView('rd')">
+            <span>🔬 研发部</span>
+            <span id="badge-nav-rd" class="dept-badge">在研 0/2 · 0/39</span>
+          </button>
+          <button id="nav-btn-pad" class="dept-quick-btn" onclick="Game.switchView('pad')">
+            <span>🚀 发射台</span>
+            <span id="badge-nav-pad" class="dept-badge">1号 85% · 200号 75%</span>
+          </button>
         </div>
-        <div class="commit-preview" id="commit-preview">
-          发射+乘组: -300万 ｜ 在研: 0万 ｜ 预计结余: 950 万卢布
-        </div>
-        <label class="report-skip-opt">
-          <input type="checkbox" id="chk-smart-report" checked />
-          <span>仅在有发射、异常或年末时弹简报</span>
-        </label>
-        <button id="btn-next-turn" class="btn-commit" onclick="Game.endMonth()">
-          批准本月排期 · 推进至下一月 ▶
+        <button id="dept-commit-btn" class="btn-commit-mini" onclick="Game.endMonth()">
+          批准排期 · 下一月 ▶
         </button>
       </div>
 
-      <!-- 常驻电传与任务日志 -->
-      <div class="panel log-panel">
-        <div class="panel-header">
-          <span>拜科努尔电传日志</span>
-        </div>
-        <div class="panel-body log-feed" id="log-feed">
-          <!-- 动态电传记录 -->
-        </div>
-      </div>
-    </aside>
-
-    <!-- 右侧主切换版面舞台 -->
-    <main class="workspace-stage">
+      <!-- 主切换版面舞台 -->
+      <main class="workspace-stage">
       <!-- 版面 1：发射台 -->
       <section id="view-pad" class="dept-view">
         <div class="panel">
@@ -387,6 +477,7 @@
         </div>
       </section>
     </main>
+    </div>
   </div>
   </div>
 

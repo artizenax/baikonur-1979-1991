@@ -20,10 +20,11 @@ const fmtUsd = (v, withUnit = true, signed = false) => {
   return `${prefix}${abs}${withUnit ? " 万美元" : "万"}`;
 };
 
-// 按键音效系统：buttonL（主菜单/推进回合等大按钮）与 buttonS（项目/科技树等小按钮）
+// 程序合成按键音效系统（Web Audio API）：L 为重型主台机械开关，S 为清脆微动开关
 const SFX = {
-  pools: { L: [], S: [] },
-  cursors: { L: 0, S: 0 },
+  ctx: null,
+  masterGain: null,
+  noiseBuffer: null,
   muted: false,
   volume: 0.72,
   initialized: false,
@@ -36,20 +37,6 @@ const SFX = {
       this.muted = true;
     }
 
-    const makePool = (src, count) => {
-      const arr = [];
-      for (let i = 0; i < count; i++) {
-        const a = new Audio(src);
-        a.preload = "auto";
-        a.volume = this.volume;
-        arr.push(a);
-      }
-      return arr;
-    };
-
-    this.pools.L = makePool("sound/buttonL.mp3", 3);
-    this.pools.S = makePool("sound/buttonS.mp3", 4);
-
     // 全局点击音效分发（捕获阶段触发，确保按钮重绘前即时发声）
     document.addEventListener(
       "click",
@@ -61,7 +48,7 @@ const SFX = {
           return;
         }
         const isLarge = target.matches(
-          ".btn-start-game, .btn-start-sec, .btn-commit, .top-actions button, .modal-footer button, #btn-tour-skip"
+          ".btn-start-game, .btn-start-sec, .btn-commit, .btn-commit-mini, .base-building-btn, .btn-back-hub, .top-actions button, .modal-footer button, #btn-tour-skip"
         );
         this.play(isLarge ? "L" : "S");
       },
@@ -71,22 +58,94 @@ const SFX = {
     this.syncUI();
   },
 
+  ensureContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+      this.masterGain.connect(this.ctx.destination);
+
+      const len = Math.floor(this.ctx.sampleRate * 0.08);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = Math.random() * 2 - 1;
+      }
+      this.noiseBuffer = buf;
+    }
+    return this.ctx;
+  },
+
+  _playTone(ctx, { type, startFreq, endFreq, startTime, dur, peakGain }) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(startFreq, startTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + dur);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(startTime);
+    osc.stop(startTime + dur + 0.005);
+  },
+
+  _playNoise(ctx, { filterType, freq, q, startTime, dur, peakGain }) {
+    if (!this.noiseBuffer) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(freq, startTime);
+    filter.Q.setValueAtTime(q, startTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(peakGain, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(startTime);
+    src.stop(startTime + dur + 0.005);
+  },
+
+  _triggerSynth(ctx, kind) {
+    this.masterGain.gain.setValueAtTime(this.volume, ctx.currentTime);
+    const t = ctx.currentTime + 0.003;
+
+    if (kind === "L") {
+      // 重型控制台机械拨动/锁止声
+      this._playTone(ctx, { type: "triangle", startFreq: 210, endFreq: 62, startTime: t, dur: 0.095, peakGain: 0.42 });
+      this._playTone(ctx, { type: "square", startFreq: 460, endFreq: 145, startTime: t, dur: 0.042, peakGain: 0.14 });
+      this._playNoise(ctx, { filterType: "bandpass", freq: 1350, q: 1.6, startTime: t, dur: 0.026, peakGain: 0.28 });
+      this._playTone(ctx, { type: "triangle", startFreq: 310, endFreq: 125, startTime: t + 0.022, dur: 0.048, peakGain: 0.18 });
+    } else {
+      // 精密仪器清脆微动按键声
+      this._playTone(ctx, { type: "triangle", startFreq: 1080, endFreq: 440, startTime: t, dur: 0.036, peakGain: 0.24 });
+      this._playTone(ctx, { type: "sine", startFreq: 1850, endFreq: 780, startTime: t, dur: 0.022, peakGain: 0.12 });
+      this._playNoise(ctx, { filterType: "highpass", freq: 2400, q: 0.9, startTime: t, dur: 0.015, peakGain: 0.18 });
+    }
+  },
+
   play(kind = "S") {
     if (this.muted) return;
-    const pool = this.pools[kind] || this.pools.S;
-    if (!pool || !pool.length) return;
-    const idx = this.cursors[kind] % pool.length;
-    this.cursors[kind] = (idx + 1) % pool.length;
-    const audio = pool[idx];
     try {
-      audio.volume = this.volume;
-      audio.currentTime = 0;
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        ctx.resume().then(() => this._triggerSynth(ctx, kind)).catch(() => {});
+      } else {
+        this._triggerSynth(ctx, kind);
       }
     } catch (_) {
-      // 忽略首次交互前的自动播放策略限制
+      // 忽略受限环境音频异常
     }
   },
 
@@ -428,7 +487,7 @@ const Game = {
       techProgress: {},
       activeTechs: [],
       techFilter: "available", // available | base | biz | deep | mil | done
-      activeView: "pad", // pad | rd | finance
+      activeView: "hub", // hub | pad | rd | finance
 
       // 乘组排班
       assignedCrew: ["veteran", "engineer"],
@@ -575,8 +634,8 @@ const Game = {
     };
 
     restored.mIndex = Math.max(1, Math.min(DATA.TOTAL_MONTHS, Math.round(restored.mIndex)));
-    if (!["pad", "rd", "finance"].includes(restored.activeView)) {
-      restored.activeView = "pad";
+    if (!["hub", "pad", "rd", "finance"].includes(restored.activeView)) {
+      restored.activeView = "hub";
     }
 
     this.state = restored;
@@ -787,12 +846,13 @@ const Game = {
   },
 
   switchView(viewId) {
-    if (!["pad", "rd", "finance"].includes(viewId)) return;
+    if (!["hub", "pad", "rd", "finance"].includes(viewId)) return;
     this.state.activeView = viewId;
     UI.renderSideNav();
     if (viewId === "rd") {
       TechMap.render();
     }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   },
 
   selectMission(padKey, missionId) {
@@ -2239,7 +2299,13 @@ const UI = {
   renderSideNav() {
     const s = Game.state;
     const f = Game.calcFiscalBreakdown();
+    const isHub = !s.activeView || s.activeView === "hub";
     const views = ["pad", "rd", "finance"];
+
+    const hubEl = document.getElementById("view-hub");
+    const deptWsEl = document.getElementById("dept-workspace");
+    if (hubEl) hubEl.classList.toggle("hidden", !isHub);
+    if (deptWsEl) deptWsEl.classList.toggle("hidden", isHub);
 
     views.forEach((v) => {
       const btn = document.getElementById(`nav-btn-${v}`);
@@ -2249,26 +2315,50 @@ const UI = {
       if (pane) pane.classList.toggle("hidden", !isActive);
     });
 
+    const locked = s.pads.pad1.lockMonths > 0 || s.pads.pad2.lockMonths > 0;
+    const padText = locked
+      ? `停飞:${s.pads.pad1.lockMonths}月/${s.pads.pad2.lockMonths}月`
+      : `1号 ${s.pads.pad1.rel}% · 200号 ${s.pads.pad2.rel}%`;
+    const padWarn = locked || s.station.health < 35;
+
+    const doneCnt = Object.keys(s.techDone).length;
+    const rdText = `在研 ${s.activeTechs.length}/2 · ${doneCnt}/39`;
+    const rdWarn = s.activeTechs.length === 0;
+
+    const finText = `净 ${fmtRub(f.fixedNet, false, true)}/月 · 暗账 ${s.darkLedger}`;
+    const finWarn = s.funds < 2 || f.projectedEndFunds < 0;
+
     const padBadge = document.getElementById("badge-nav-pad");
     if (padBadge) {
-      const locked = s.pads.pad1.lockMonths > 0 || s.pads.pad2.lockMonths > 0;
-      padBadge.textContent = locked
-        ? `停飞:${s.pads.pad1.lockMonths}月/${s.pads.pad2.lockMonths}月`
-        : `1号 ${s.pads.pad1.rel}% · 200号 ${s.pads.pad2.rel}%`;
-      padBadge.className = `dept-badge ${locked || s.station.health < 35 ? "warn" : ""}`;
+      padBadge.textContent = padText;
+      padBadge.className = `dept-badge ${padWarn ? "warn" : ""}`;
+    }
+    const hubPadBadge = document.getElementById("hub-badge-pad");
+    if (hubPadBadge) {
+      hubPadBadge.textContent = padText;
+      hubPadBadge.className = `building-status ${padWarn ? "warn" : ""}`;
     }
 
     const rdBadge = document.getElementById("badge-nav-rd");
     if (rdBadge) {
-      const doneCnt = Object.keys(s.techDone).length;
-      rdBadge.textContent = `在研 ${s.activeTechs.length}/2 · ${doneCnt}/39`;
-      rdBadge.className = `dept-badge ${s.activeTechs.length === 0 ? "warn" : ""}`;
+      rdBadge.textContent = rdText;
+      rdBadge.className = `dept-badge ${rdWarn ? "warn" : ""}`;
+    }
+    const hubRdBadge = document.getElementById("hub-badge-rd");
+    if (hubRdBadge) {
+      hubRdBadge.textContent = rdText;
+      hubRdBadge.className = `building-status ${rdWarn ? "warn" : ""}`;
     }
 
     const finBadge = document.getElementById("badge-nav-finance");
     if (finBadge) {
-      finBadge.textContent = `净 ${fmtRub(f.fixedNet, false, true)}/月 · 暗账 ${s.darkLedger}`;
-      finBadge.className = `dept-badge ${s.funds < 2 || f.projectedEndFunds < 0 ? "warn" : ""}`;
+      finBadge.textContent = finText;
+      finBadge.className = `dept-badge ${finWarn ? "warn" : ""}`;
+    }
+    const hubFinBadge = document.getElementById("hub-badge-finance");
+    if (hubFinBadge) {
+      hubFinBadge.textContent = finText;
+      hubFinBadge.className = `building-status ${finWarn ? "warn" : ""}`;
     }
   },
 
@@ -2862,6 +2952,12 @@ const UI = {
     btn.textContent = Game.state.mIndex >= DATA.TOTAL_MONTHS
       ? "批准 1991 年 12 月终局排期 · 迎接历史结算 ▶"
       : `批准 ${ym.fullLabel} 排期 · 推进至下一月 ▶`;
+    const miniBtn = document.getElementById("dept-commit-btn");
+    if (miniBtn) {
+      miniBtn.textContent = Game.state.mIndex >= DATA.TOTAL_MONTHS
+        ? "迎接 1991.12 终局结算 ▶"
+        : `推进至下一月 (${ym.label}) ▶`;
+    }
   },
 
   openEventModal(ev, ymLabel) {
@@ -3231,7 +3327,7 @@ const Tutorial = {
   steps: [
     {
       target: ".metrics-strip",
-      view: "pad",
+      view: "hub",
       prefer: "bottom",
       title: "拜科努尔核心指标（1979–1991 · 156 个月）",
       body:
@@ -3242,15 +3338,15 @@ const Tutorial = {
         "• <strong>内部暗账</strong>：早期应急暗账会在 1982.11 审计风暴被清算。"
     },
     {
-      target: ".dept-nav",
-      view: "pad",
-      prefer: "right",
-      title: "三大核心部门切换",
+      target: ".base-ground-scene",
+      view: "hub",
+      prefer: "bottom",
+      title: "拜科努尔基地广场：点击建筑进入部门",
       body:
-        "点击这里可随时切换工作视角：<br>" +
-        "• <strong>发射台</strong>：统筹常规任务、终极工程、航天员排班与空间站。<br>" +
-        "• <strong>研发部</strong>：推进 4 大门类 39 项科技与战略全景地图。<br>" +
-        "• <strong>财务室</strong>：查看月度预算饼图、兑换外汇与动用特殊手段。"
+        "这片草原基地矗立着三大核心建筑，直接点击即可进入对应部门管理：<br>" +
+        "• <strong>财务室（FINANCE）</strong>：查看预算饼图、兑换外汇与动用暗账。<br>" +
+        "• <strong>研发部（TECH）</strong>：推进 4 大门类 39 项科技与全景地图。<br>" +
+        "• <strong>发射台（LAUNCHER）</strong>：统筹常规工位、终极工程、乘组与空间站。"
     },
     {
       target: "#pad1-card",
@@ -3300,13 +3396,12 @@ const Tutorial = {
     },
     {
       target: ".turn-commit-box",
-      view: "pad",
+      view: "hub",
       prefer: "right",
       title: "核对费用并推进至下一月",
       body:
-        "安排好本月任务与研发后，在此确认收支预算并点击<strong>“批准本月排期 · 推进至下一月”</strong>。<br>" +
-        "历史拐点事件（如 1983 发射台火灾、1985 礼炮-7 抢修、1986 切尔诺贝利、1991 解体）会弹窗由你抉择。<br>" +
-        "游玩中可随时按 <strong>H</strong> 或点击顶部<strong>“玩法引导”</strong>重新呼出本指引！"
+        "安排好本月任务与研发后，返回基地广场核对收支并点击<strong>“批准本月排期 · 推进至下一月”</strong>（部门顶栏也设有快捷推进键）。<br>" +
+        "历史拐点事件（如 1983 发射台火灾、1985 礼炮-7 抢修、1986 切尔诺贝利、1991 解体）会弹窗由你抉择。游玩中可随时按 <strong>H</strong> 重开本指引！"
     }
   ],
 
